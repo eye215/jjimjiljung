@@ -83,7 +83,8 @@ async function buildTemplate() {
   const t0 = performance.now();
   status(`모델 불러오는 중…`);
   template?.dispose();
-  template = kind === 'meshy' ? await loadGltfTemplate('./models/meshy-chibi.glb', 'Meshy 샘플 (찜질중 치비)', settings.textureSize)
+  const sampleUrl = async (key: string) => import.meta.env.VITE_INLINE_SAMPLES === '1' ? (key === 'meshy' ? (await import('./sample-meshy')).default : (await import('./sample-meshycap')).default) : `./models/${key === 'meshy' ? 'meshy-chibi' : 'meshy-chibi-cap'}.glb`;
+  template = kind === 'meshy' || kind === 'meshycap' ? await loadGltfTemplate(await sampleUrl(kind), kind === 'meshy' ? 'Meshy 치비 (맨머리)' : 'Meshy 치비 (양머리)', settings.textureSize)
     : kind === 'upload' && uploaded ? await loadGltfTemplate(uploaded.buffer.slice(0), uploaded.name, settings.textureSize)
     : createProceduralTemplate(settings.quality);
   loadMs = performance.now() - t0;
@@ -210,9 +211,6 @@ function frame(now: number) {
 }
 
 // ---------- Start ----------
-// Hosts that cannot serve .glb files (e.g. the artifact build) leave out the bundled sample;
-// any GLB can still be loaded with the upload button.
-if (import.meta.env.VITE_NO_SAMPLE === '1') { const o = $<HTMLSelectElement>('#model').querySelector('option[value=meshy]') as HTMLOptionElement; o.disabled = true; o.textContent = 'Meshy 샘플 (이 페이지에선 GLB 업로드로 사용)'; }
 $('#device').textContent = (() => { const d = deviceInfo(renderer.getContext(), Math.min(devicePixelRatio, 2)); return `${d.os} · ${d.browser} · ${d.gpu} · DPR ${d.devicePixelRatio}`; })();
 applyRenderer(); renderHistory();
 if (innerWidth <= 760) { $('#panel').classList.add('collapsed'); $('#panel-toggle').textContent = '설정 열기'; }

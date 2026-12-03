@@ -61,7 +61,7 @@ export async function loadGltfTemplate(source: string | ArrayBuffer, name: strin
   });
 
   return {
-    info: { name, kind: 'gltf', source: typeof source === 'string' ? source : name, trianglesPerCharacter: Math.round(triangles), vertices, bones, clips: clips.map(c => c.name), textureSize: tex, fileBytes: bytes, loadMs: performance.now() - t0 },
+    info: { name, kind: 'gltf', source: typeof source === 'string' ? (source.startsWith('data:') ? `${name} (내장)` : source) : name, trianglesPerCharacter: Math.round(triangles), vertices, bones, clips: clips.map(c => c.name), textureSize: tex, fileBytes: bytes, loadMs: performance.now() - t0 },
     create(rnd) {
       const root = cloneSkinned(holder) as THREE.Group;
       const outfit = randomOutfit(rnd), meshes: THREE.Mesh[] = [], materials: THREE.Material[] = [];

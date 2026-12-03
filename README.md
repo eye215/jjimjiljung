@@ -11,7 +11,7 @@ npm run build      # 타입 검사 + dist/ 빌드 (base './' 라 어느 HTTPS �
 npm run preview    # dist/ 미리보기 (http://127.0.0.1:4173)
 ```
 - **HTTPS 테스트 페이지(현재):** Claude 아티팩트에 `dist-artifact` 빌드를 올려 두었습니다. 링크는 공유 설정에 따라 열 수 있는 사람이 정해집니다.
-- **아티팩트 빌드:** `VITE_NO_SAMPLE=1 vite build --outDir dist-artifact` 후 `node scripts/artifact.mjs dist-artifact`로 만듭니다. 아티팩트는 `.glb` 파일을 서빙하지 않아서 Meshy 샘플이 빠져 있고, GLB는 업로드로 씁니다.
+- **아티팩트 빌드:** `VITE_INLINE_SAMPLES=1 vite build --outDir dist-artifact` 후 `node scripts/artifact.mjs dist-artifact`로 만듭니다. 아티팩트는 `.glb` 파일을 서빙하지 않아서, Meshy 샘플 2종을 스크립트 청크 안에 data URI로 넣고 고를 때만 불러옵니다(맨머리 약 4.1MB, 양머리 약 3.7MB).
 - **GitHub Pages 배포:** 저장소에 올리면 `dist/`를 Pages에 배포하면 됩니다. Meshy 샘플도 포함됩니다.
 
 ## 기능
@@ -23,7 +23,7 @@ npm run preview    # dist/ 미리보기 (http://127.0.0.1:4173)
 | 밀집 테스트 | `밀집 모드`를 켜면 모두 한 지점(주황 원)으로 모임. 바닥 더블탭/더블클릭으로 지점 이동 |
 | 카메라 | OrbitControls: 회전·확대·이동, 터치 지원 |
 | 기본 저폴리곤 캐릭터 | 코드로 만든 스킨드 치비(뼈 11개, idle/walk 클립), 고품질·저품질 2단계. 캐릭터당 삼각형 수는 `모델` 탭에 표시 |
-| GLB/GLTF 교체·업로드, Meshy 모델 | `모델 › GLB 업로드`. Meshy 샘플(찜질중 치비, 4.6만 정점) 포함 |
+| GLB/GLTF 교체·업로드, Meshy 모델 | `모델` 탭에서 Meshy 치비 맨머리·양머리(사용자가 Meshy로 만든 찜질중 캐릭터, 4.6만·4만 정점) 선택, 또는 `GLB 업로드` |
 | 스켈레톤·애니메이션 복제 | `SkeletonUtils.clone` + 캐릭터별 `AnimationMixer` |
 | 의상·색상 랜덤 | 기본 캐릭터: 피부·머리·상의·하의·신발 색. GLB: 흰 옷 계열 텍셀만 캐릭터별 색으로 염색(셰이더) |
 | LOD | 기준 거리보다 먼 캐릭터를 인스턴싱한 단순 인형 1개 draw call로 대체 |
