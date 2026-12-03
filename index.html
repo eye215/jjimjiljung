@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Popup Crowd Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="3D 캐릭터 군중 테스트 화면"></canvas>
+  <section id="hud" aria-live="polite">
+    <div class="hud-main"><span class="hud-fps"><b id="h-fps">—</b><small>FPS</small></span><span id="h-target" class="pill">목표 —</span></div>
+    <dl class="hud-grid">
+      <div><dt>평균</dt><dd id="h-avg">—</dd></div><div><dt>1% Low</dt><dd id="h-low">—</dd></div><div><dt>프레임 ms</dt><dd id="h-ms">—</dd></div>
+      <div><dt>Draw Calls</dt><dd id="h-calls">—</dd></div><div><dt>Triangles</dt><dd id="h-tris">—</dd></div><div><dt>메모리</dt><dd id="h-heap">—</dd></div>
+      <div><dt>캐릭터</dt><dd id="h-count">—</dd></div><div><dt>보임 / LOD</dt><dd id="h-vis">—</dd></div><div><dt>로딩</dt><dd id="h-load">—</dd></div>
+    </dl>
+    <div id="h-run" class="run" hidden><i id="h-bar"></i><span id="h-run-text"></span></div>
+  </section>
+  <section id="panel" aria-label="테스트 설정">
+    <button id="panel-toggle" class="grip" aria-expanded="true" aria-controls="panel-body">설정 접기</button>
+    <div id="panel-body">
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="test">테스트</button><button role="tab" aria-selected="false" data-tab="opt">최적화</button>
+        <button role="tab" aria-selected="false" data-tab="model">모델</button><button role="tab" aria-selected="false" data-tab="results">결과</button>
+      </nav>
+      <div class="tab" data-pane="test">
+        <label class="field"><span>캐릭터 수</span><select id="count"><option>1</option><option>10</option><option>30</option><option>50</option><option selected>100</option><option>150</option><option>200</option></select></label>
+        <label class="switch"><input type="checkbox" id="gather"><span>밀집 모드 (모두 한 곳으로)</span></label>
+        <label class="field"><span>측정 시간</span><select id="duration"><option value="20">20초 (빠른 확인)</option><option value="60" selected>1분</option><option value="300">5분</option><option value="600">10분</option></select></label>
+        <label class="field"><span>목표 FPS</span><select id="target"><option value="30" selected>30 (모바일)</option><option value="60">60 (PC)</option></select></label>
+        <div class="row"><button id="run" class="primary">측정 시작</button><button id="stop">멈춤</button></div>
+        <p class="note">드래그로 회전, 핀치·휠로 확대, 두 손가락·우클릭으로 이동. 밀집 지점은 바닥을 더블탭해 옮겨요.</p>
+      </div>
+      <div class="tab" data-pane="opt" hidden>
+        <label class="switch"><input type="checkbox" id="lod" checked><span>LOD (먼 캐릭터를 단순 모형으로)</span></label>
+        <label class="field"><span>LOD 거리</span><select id="lodDistance"><option value="12">12m</option><option value="18" selected>18m</option><option value="25">25m</option></select></label>
+        <label class="switch"><input type="checkbox" id="shadows"><span>그림자</span></label>
+        <label class="switch"><input type="checkbox" id="cull" checked><span>화면 밖 렌더링 제외</span></label>
+        <label class="field"><span>애니메이션 갱신</span><select id="animRate"><option value="every">매 프레임</option><option value="30">30Hz</option><option value="15">15Hz</option><option value="distance" selected>거리별 (가까이 매 프레임 · 멀리 10Hz)</option></select></label>
+        <label class="field"><span>모델 품질 (기본 캐릭터)</span><select id="quality"><option value="high">고품질</option><option value="low" selected>저품질</option></select></label>
+        <label class="field"><span>텍스처 최대 크기 (GLB)</span><select id="textureSize"><option value="0">원본</option><option value="1024" selected>1024</option><option value="512">512</option><option value="256">256</option></select></label>
+        <label class="field"><span>렌더 해상도</span><select id="renderScale"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
+        <label class="field"><span>최대 픽셀 비율</span><select id="maxPixelRatio"><option value="1">1</option><option value="1.5">1.5</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+        <div class="row"><button id="preset-mobile">모바일 권장</button><button id="preset-off">최적화 끄기</button></div>
+      </div>
+      <div class="tab" data-pane="model" hidden>
+        <label class="field"><span>캐릭터 모델</span><select id="model"><option value="procedural">기본 저폴리곤 (코드 생성)</option><option value="meshy">Meshy 샘플 (찜질중 치비, GLB)</option><option value="upload" disabled>업로드한 모델</option></select></label>
+        <label class="file"><input type="file" id="upload" accept=".glb,.gltf,model/gltf-binary"><span>GLB 업로드</span></label>
+        <dl id="model-info" class="info"></dl>
+      </div>
+      <div class="tab" data-pane="results" hidden>
+        <div class="row"><button id="dl-json">JSON 저장</button><button id="dl-csv">CSV 저장</button><button id="clear">기록 비우기</button></div>
+        <p id="dl-note" class="note"></p>
+        <div class="table-wrap"><table id="history"><thead><tr><th>일시</th><th>모델</th><th>수</th><th>설정</th><th>평균</th><th>1% Low</th><th>Draw</th><th>Tris</th><th>판정</th></tr></thead><tbody></tbody></table></div>
+        <textarea id="export" readonly hidden aria-label="결과 데이터"></textarea>
+      </div>
+      <p id="device" class="device"></p>
+    </div>
+  </section>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
