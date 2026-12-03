@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>찜질중 성능 벤치 (테스트 전용)</title>
+<style>
+  :root{--ink:#3a2a22;--glass:rgba(255,248,240,.82)}
+  html,body{margin:0;height:100%;background:#2e1d14;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink)}
+  #viewport{position:fixed;inset:0}
+  #viewport canvas{display:block;width:100%;height:100%}
+  .panel{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:520px;padding:10px 12px;border-radius:16px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
+  .stats div{display:flex;flex-direction:column}.stats b{font-size:20px;font-variant-numeric:tabular-nums}.stats span{font-size:11px;opacity:.7}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+  select,button,label{font:inherit}select,button{height:34px;border-radius:10px;border:1px solid rgba(58,42,34,.2);background:#fff;padding:0 10px}
+  button.primary{background:#f2683c;color:#fff;border:0;font-weight:700}
+  #status,#device{font-size:12px;opacity:.8;margin-top:6px}
+  #summary{overflow-x:auto}#summary table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px;font-variant-numeric:tabular-nums}#summary td,#summary th{border-top:1px solid rgba(58,42,34,.12);padding:2px 4px;text-align:right}
+  .warn{font-size:11.5px;margin-top:6px;color:#9a3b16}
+  body.mini .controls,body.mini #summary,body.mini #device,body.mini .warn{display:none}
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+<div class="panel">
+  <div class="stats">
+    <div><b id="fps">—</b><span>현재 FPS</span></div><div><b id="avg">—</b><span>평균 FPS</span></div><div><b id="low">—</b><span>1% Low FPS</span></div><div><b id="users">0</b><span>가상 사용자</span></div>
+    <div><b id="calls">—</b><span>Draw Calls</span></div><div><b id="tris">—</b><span>Triangles</span></div><div><b id="heap">—</b><span>JS Heap</span></div><div><b id="elapsed">—</b><span>경과</span></div>
+  </div>
+  <div class="controls">
+    <select id="count" aria-label="가상 사용자 수"><option>10</option><option>30</option><option selected>50</option><option>100</option><option>150</option><option>200</option></select>
+    <select id="mode" aria-label="배치"><option value="crowd">중앙 휴게실 밀집</option><option value="spread">찜질방 전체 분산</option></select>
+    <select id="seconds" aria-label="측정 시간"><option value="30">30초</option><option value="60" selected>1분</option><option value="180">3분</option><option value="600">10분</option></select>
+    <label><input type="checkbox" id="shadows"> 모두 그림자</label>
+    <button class="primary" id="start">시작</button><button id="sweep">10→200 연속</button><button id="soak">10분 연속</button><button id="stop">멈춤</button><button id="csv">CSV</button><button id="hud-toggle">접기</button>
+  </div>
+  <div id="status"></div><div id="device"></div>
+  <div id="summary"></div>
+  <p class="warn">테스트 전용 페이지예요. 서버·DB 연결 없이 이 탭 안에서만 가상 사용자를 그려요.</p>
+</div>
+<script type="module" src="./bench.js"></script>
+</body>
+</html>

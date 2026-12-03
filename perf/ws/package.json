@@ -1,0 +1,8 @@
+{
+  "name": "jjimjiljung-ws-load",
+  "private": true,
+  "description": "WebSocket 동시 접속 부하 테스트 (로컬 중계 서버 전용, 운영과 분리)",
+  "type": "module",
+  "scripts": { "server": "node server.mjs 8787", "load": "node load.mjs --url ws://127.0.0.1:8787 --seconds 30" },
+  "dependencies": { "ws": "8.18.0" }
+}
