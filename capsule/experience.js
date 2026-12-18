@@ -1,13 +1,13 @@
 // 립 슬리핑 마스크 화장대 체험 POC
 // 흐름: unwrap(포장지) → lid(상자 뚜껑) → takeout(꺼내기) → twist(용기 뚜껑) → scoop(덜기) → apply(바르기) → sleep(취침) → wipe(아침 닦기) → effect(특수 효과) → done
 import * as THREE from 'three';
-import { BRAND, CONFIG, PRODUCTS } from './products.js?v=cap-2';
-import { createGrid, markEllipse, coverage, gridFromMarks, unscrew, wrapAngle, effectPayload } from './logic.js?v=cap-2';
-import { buildEnvironment, makeLipMask } from './models.js?v=cap-2';
-import { createFx, createBlurRenderer } from './fx.js?v=cap-2';
-import { createAudio } from './audio.js?v=cap-2';
-import { buildRoom, faceOfNormal, wrapUV, wrapPx, makeGiftBox, makeJar, makeSpatula, aimSpatula, makeLips, makeTissueSheet, makeFootprint } from './vanity.js?v=cap-2';
-import { renderProgress, stepTag, FLOW, embedded, tellShell, clearAll } from './flow.js?v=cap-2';
+import { BRAND, CONFIG, PRODUCTS } from './products.js?v=cap-3';
+import { createGrid, markEllipse, coverage, gridFromMarks, unscrew, wrapAngle, effectPayload } from './logic.js?v=cap-3';
+import { buildEnvironment, makeLipMask } from './models.js?v=cap-3';
+import { createFx, createBlurRenderer } from './fx.js?v=cap-3';
+import { createAudio } from './audio.js?v=cap-3';
+import { buildRoom, faceOfNormal, wrapUV, wrapPx, makeGiftBox, makeJar, makeSpatula, aimSpatula, makeLips, makeTissueSheet, makeFootprint } from './vanity.js?v=cap-3';
+import { renderProgress, stepTag, FLOW, embedded, tellShell, clearAll } from './flow.js?v=cap-3';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#stage');
@@ -157,11 +157,11 @@ function applyView() {
     case 'takeout': fit(V(0, 0.42, 0.12), V(0, 0.5, 1), 1.0, 1.0); break;
     case 'twist': fit(V(0, 0.22, 0.2), V(0, 1.05, 1), 0.66, 0.6); break;
     case 'scoop': fit(V(0, 0.24, 0.2), V(0, 0.62, 1), 0.72, 0.62); break;
-    case 'apply': case 'wipe': fit(LIPS_HOME.clone().add(V(0, -0.01, 0)), V(0, 0.14, 1), 0.86, 0.46); break;
+    case 'apply': case 'wipe': fit(LIPS_HOME.clone().add(V(0, 0.2, 0)), V(0, 0.14, 1), 1.4, 1.15); break;
     case 'sleep': {
       const t = s.sleepT;
       if (t > 0.45 && t < 3.75) fit(V(0, 1.55, -0.75), V(0, 0.08, 1), 2.1, 1.9);
-      else fit(LIPS_HOME.clone().add(V(0, 0.2, 0)), V(0, 0.18, 1), 1.3, 1.0);
+      else fit(LIPS_HOME.clone().add(V(0, 0.22, 0)), V(0, 0.18, 1), 1.6, 1.4);
       break;
     }
     case 'effect': case 'done': fit(RUG.clone().add(V(0, 0.32, 0)), V(0, 0.75, 1), 2.0, 1.25); break;
@@ -644,7 +644,7 @@ function updateBlob(dt) {
 const lipsPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(LIPS_HOME.z + 0.14));
 function startApply() {
   go('apply'); setMeter('바르기', 0);
-  o.lips.root.visible = true; s.lipsIn = 0; audio.sfx.reveal([523.25, 659.25, 783.99]);
+  o.lips.root.visible = true; o.lips.face.setMood('idle'); s.lipsIn = 0; audio.sfx.reveal([523.25, 659.25, 783.99]);
   s.tip.copy(LIPS_HOME).add(V(0.5, -0.05, 0.25)); s.tipGoal.copy(s.tip);
   s.jarSlide = 0;
 }
@@ -718,6 +718,8 @@ function updateSleep(dt) {
   clockHours = 22.5 + 8.5 * smooth(0.9, 3.6, t); applyClock();
   if (Math.floor(clockHours) > s.tickHour) { s.tickHour = Math.floor(clockHours); audio.sfx.tick(1 + (s.tickHour % 3) * 0.1); }
   if (t > 0.3 && !s.nightSfx) { s.nightSfx = true; audio.sfx.night(); }
+  if (t > 0.6 && t < 3.9 && o.lips.face.mood !== 'sleep') o.lips.face.setMood('sleep');
+  if (t >= 3.9 && o.lips.face.mood === 'sleep') o.lips.face.setMood('idle');
   if (t > 3.5 && !s.mornSfx) { s.mornSfx = true; audio.sfx.morning(); }
   if (t > 1.6 && !s.overnight) { s.overnight = true; o.lips.overnight(); s.wipeGrid = gridFromMarks(s.applyGrid); }
   // 별·Zzz
@@ -725,7 +727,7 @@ function updateSleep(dt) {
     s.zAt = (s.zAt || 0) + dt;
     if (s.zAt > 0.22) {
       s.zAt = 0;
-      fx.spawn('zzz', LIPS_HOME.clone().add(V(0.25 + Math.random() * 0.15, 0.1, 0.1)), { dir: V(0.3, 1, 0.1).normalize(), speed: 0.25, drag: 0.4, life: 2, scale: 0.7 + Math.random() * 0.5 });
+      fx.spawn('zzz', LIPS_HOME.clone().add(V(0.42 + Math.random() * 0.15, 0.55, 0.1)), { dir: V(0.3, 1, 0.1).normalize(), speed: 0.25, drag: 0.4, life: 2, scale: 0.7 + Math.random() * 0.5 });
       const w = room.window.position;
       fx.spawn('star', w.clone().add(V((Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.9, 0.4)), { speed: 0.05, gravity: 0, drag: 0.5, life: 1.6, scale: 0.6, colors: ['#fff3bf', '#ffe98f'] });
       fx.sparkleAround(LIPS_HOME.clone().add(V(0, 0.45, 0)), 0.6, ['#ffffff', '#e7ddff']);
@@ -758,7 +760,7 @@ function wipeAlong(x0, y0, x1, y1) {
   if (added) {
     const c = coverage(s.wipeGrid); setMeter('닦아내기', c / 0.8);
     if (c >= 0.8 && !s.cleaned) {
-      s.cleaned = true; audio.sfx.loop('wipe', 0); audio.sfx.clean(); vibrate(20);
+      s.cleaned = true; audio.sfx.loop('wipe', 0); audio.sfx.clean(); vibrate(20); o.lips.face.setMood('happy');
       setGuide('말랑하고 반짝이는 입술 완성!');
       for (let i = 0; i < 30; i++) fx.sparkleAround(LIPS_HOME, 0.32, ['#ffffff', '#fff3c4', product.formula.shine]);
       s.tissueFly = 0;
@@ -907,7 +909,7 @@ function frame() {
   }
   updateLight(dt, phase === 'sleep' ? 6 : 2.2);
   glowLevel *= Math.exp(-dt * 2.2); glow.intensity = glowLevel;
-  if (s) o.lips.update();
+  if (s) { o.lips.update(); if (o.lips.root.visible) o.lips.face.tick(dt); }
   // 입술 클로즈업 때는 배경을 살짝 흐리게(입술·도구는 레이어 1)
   const blurGoal = phase === 'apply' || phase === 'wipe' ? 0.75 : 0; blurAmt += (blurGoal - blurAmt) * Math.min(1, dt * 2.5);
   fx.update(dt);

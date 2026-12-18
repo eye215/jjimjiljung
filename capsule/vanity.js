@@ -1,7 +1,7 @@
 // 화장대 체험 3D: 침실·화장대·거울·달 조명·창문 하늘·시계·티슈, 포장 상자(찢기는 포장지), 여닫는 립마스크 용기와 눌리는 제형,
 // 스패출러, 클레이 입술(UV 칠하기), 과일 발자국. 모두 코드로 만들고 이미지 파일은 쓰지 않습니다.
 import * as THREE from 'three';
-import { clay, gloss, lathe, roundedCylinderProfile, roundedRectShape, puffyExtrude, heartShape, starShape, makeStrawberry, makeBanana, makeBlueberryCluster, FRUIT_MAKERS, labelTexture, canvasTexture, shadowAll } from './models.js?v=cap-2';
+import { clay, gloss, lathe, roundedCylinderProfile, roundedRectShape, puffyExtrude, heartShape, starShape, makeStrawberry, makeBanana, makeBlueberryCluster, FRUIT_MAKERS, labelTexture, canvasTexture, shadowAll } from './models.js?v=cap-3';
 
 const V2 = (x, y) => new THREE.Vector2(x, y);
 
@@ -444,7 +444,7 @@ export function makeLips(product, gridW = 48, gridH = 32) {
     for (let i = 0; i <= U; i++) {
       const t = i / U, u = -1 + 2 * t, e = Math.max(0, 1 - u * u);
       const cy = upper ? -0.01 + 0.055 * Math.pow(e, 0.5) : -0.01 - 0.05 * Math.pow(e, 0.5);
-      const cz = 0.06 * e;
+      const cz = 0.06 * e - 0.09 * u * u; // 끝을 얼굴 곡면을 따라 뒤로 휘게
       const ry = upper ? 0.066 * Math.pow(e, 0.5) : 0.088 * Math.pow(e, 0.55);
       const rz = upper ? 0.078 * Math.pow(e, 0.45) : 0.092 * Math.pow(e, 0.45);
       for (let j = 0; j <= V; j++) {
@@ -498,16 +498,11 @@ export function makeLips(product, gridW = 48, gridH = 32) {
   const mat = new THREE.MeshPhysicalMaterial({ map: colorTex, roughnessMap: roughTex, roughness: 1, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffe6ee') });
   const lips = new THREE.Mesh(geo, mat); lips.castShadow = true;
   const root = new THREE.Group(); root.add(lips);
-  // 받침: 가는 기둥 + 둥근 발
-  const standMat = gloss('#d9c9f7');
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.78, 16), standMat); neck.position.set(0, -0.5, -0.06); root.add(neck);
-  const cup = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 12), standMat); cup.scale.set(1.4, 0.8, 1); cup.position.set(0, -0.12, -0.05); root.add(cup);
-  const foot = new THREE.Mesh(lathe(roundedCylinderProfile(0.17, 0.05, 0.025, 4)), gloss('#fff6ec')); foot.position.set(0, -0.92, -0.06); root.add(foot);
-  const heart = new THREE.Mesh(puffyExtrude(heartShape(0.09), 0.015, 0.012, 2), gloss('#ff9fbc')); heart.position.set(0, -0.86, 0.08); heart.rotation.x = -0.5; root.add(heart);
+  const face = buildPlushFace(root);
   shadowAll(root);
   const toCanvas = uvv => ({ x: uvv.x * S, y: (1 - uvv.y) * S });
   return {
-    root, mesh: lips, mat, required, gridW, gridH, S, color, rough,
+    root, mesh: lips, mat, required, gridW, gridH, S, color, rough, face,
     // 바르기: 붓 자국대로 제형 마스크를 채움(겹쳐 발라도 색이 과하게 진해지지 않음)
     paint(uvv, k = 1) {
       const { x, y } = toCanvas(uvv), r = 30;
@@ -524,7 +519,102 @@ export function makeLips(product, gridW = 48, gridH = 32) {
       resc.fillStyle = g; resc.beginPath(); resc.arc(x, y, r, 0, Math.PI * 2); resc.fill(); resc.globalCompositeOperation = 'source-over'; dirty = true;
     },
     update() { if (dirty) compose(); },
-    reset() { mode = 'dry'; bc.clearRect(0, 0, S, S); resc.clearRect(0, 0, S, S); dirty = true; }
+    reset() { mode = 'dry'; bc.clearRect(0, 0, S, S); resc.clearRect(0, 0, S, S); dirty = true; face.setMood('idle'); }
+  };
+}
+// ---------- 입술을 단 봉제인형 얼굴(찜질방 양머리 수건, 점 눈, 볼터치) ----------
+// 입술 메시가 원점(입 위치)에 있고 얼굴은 그 뒤로 붙습니다. 가방·크로스백 없음.
+const PLUSH = { skin: '#fad9cb', hair: '#5a3a2a', towel: '#fff3e6', towelLine: '#f1d9c4', cloth: '#c8b2d8', trim: '#f0d9e7', trouser: '#a88dbc', blush: '#ff9fb2' };
+function buildPlushFace(root) {
+  const plush = (c, o = {}) => clay(c, { roughness: 0.78, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(c).offsetHSL(0, 0, 0.12), clearcoat: 0.05, ...o });
+  const skin = plush(PLUSH.skin, { sheenColor: new THREE.Color('#fff0ea') }), hair = plush(PLUSH.hair, { roughness: 0.7 }), towel = plush(PLUSH.towel), towelLine = plush(PLUSH.towelLine);
+  const cloth = plush(PLUSH.cloth), trim = plush(PLUSH.trim), trouser = plush(PLUSH.trouser);
+  const sph = new THREE.SphereGeometry(1, 40, 28);
+  const ell = (m, p, sc, parent = doll) => { const e = new THREE.Mesh(sph, m); e.position.set(...p); e.scale.set(...sc); parent.add(e); return e; };
+  const doll = new THREE.Group(); root.add(doll);
+  // 머리: 입 뒤쪽에 중심을 둔 넓적한 타원체
+  const HC = new THREE.Vector3(0, 0.27, -0.39), HR = new THREE.Vector3(0.616, 0.55, 0.495);
+  const head = ell(skin, HC.toArray(), HR.toArray());
+  // 머리 표면 위 한 점(x, y: 머리 중심 기준)과 그 법선
+  const onHead = (x, y, lift = 0) => {
+    const z = HR.z * Math.sqrt(Math.max(0, 1 - (x / HR.x) ** 2 - (y / HR.y) ** 2));
+    const n = new THREE.Vector3(x / HR.x ** 2, y / HR.y ** 2, z / HR.z ** 2).normalize();
+    return { p: new THREE.Vector3(x, y, z).add(HC).addScaledVector(n, lift), n };
+  };
+  const face = (obj, x, y, lift = 0) => { const { p, n } = onHead(x, y, lift); obj.position.copy(p); obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); doll.add(obj); return obj; };
+  // 머리카락: 뒤통수와 옆머리(수건 아래로 살짝 보임)
+  ell(hair, [0, 0.31, -0.47], [0.645, 0.53, 0.46]);
+  for (const sd of [-1, 1]) { const lock = ell(hair, [sd * 0.56, 0.12, -0.42], [0.1, 0.22, 0.17]); lock.rotation.z = sd * 0.15; }
+  // 양머리 수건: 정수리 덮개 + 이마 띠 + 양옆 돌돌 말이
+  const capGeo = new THREE.SphereGeometry(1, 44, 22, 0, Math.PI * 2, 0, 1.2);
+  const cap = new THREE.Mesh(capGeo, towel); cap.position.set(0, 0.29, -0.4); cap.scale.set(0.655, 0.6, 0.54); cap.rotation.x = -0.2; doll.add(cap);
+  const rim = [];
+  for (let i = 0; i <= 64; i++) { const a = (i / 64) * Math.PI * 2, r = Math.sin(1.2), y = Math.cos(1.2); rim.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)); }
+  const band = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 96, 0.075, 12, true), towel);
+  band.position.copy(cap.position); band.scale.copy(cap.scale); band.rotation.copy(cap.rotation); doll.add(band);
+  const rolls = [];
+  for (const sd of [-1, 1]) {
+    // 돌돌 만 수건 끝이 앞을 보게(정면에서 소용돌이가 보이는 양머리)
+    const roll = new THREE.Group(); roll.position.set(sd * 0.5, 0.5, -0.27); roll.rotation.set(-0.12, sd * 0.42, sd * -0.18); doll.add(roll);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.26, 40, 1), towel); body.rotation.x = Math.PI / 2; roll.add(body);
+    const end = new THREE.Mesh(sph, towel); end.scale.set(0.165, 0.165, 0.045); end.position.z = 0.13; roll.add(end);
+    const sp = []; for (let i = 0; i <= 70; i++) { const t = i / 70, a = sd * t * Math.PI * 5.4, r = 0.018 + t * 0.13; sp.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.17 - 0.035 * (r / 0.148) ** 2)); }
+    roll.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 140, 0.012, 6, false), towelLine));
+    rolls.push(roll);
+  }
+  // 눈: 작은 점 눈 + 하이라이트, 감은 눈(잠 ‿ / 웃음 ∩)은 곡선
+  const eyeMat = gloss('#3b2a2e', { roughness: 0.2 }), hiMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const arc = (up) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, x = -0.055 + 0.11 * t; pts.push(new THREE.Vector3(x, (up ? 1 : -1) * 0.03 * Math.sin(t * Math.PI), 0)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.011, 6, false); };
+  const sleepArc = arc(false), happyArc = arc(true);
+  const eyes = [-1, 1].map(sd => {
+    const g = face(new THREE.Group(), sd * 0.2, -0.015, 0.0);
+    const open = new THREE.Group(); g.add(open);
+    const dot = new THREE.Mesh(sph, eyeMat); dot.scale.set(0.042, 0.054, 0.022); open.add(dot);
+    const hi = new THREE.Mesh(sph, hiMat); hi.scale.setScalar(0.013); hi.position.set(sd * -0.012 + 0.008, 0.02, 0.02); open.add(hi);
+    const closed = new THREE.Mesh(sleepArc, eyeMat); closed.position.z = 0.008; closed.visible = false; g.add(closed);
+    return { g, open, closed };
+  });
+  // 볼터치
+  const blushMat = new THREE.MeshBasicMaterial({ color: PLUSH.blush, transparent: true, opacity: 0.45, depthWrite: false });
+  for (const sd of [-1, 1]) { const b = face(new THREE.Mesh(new THREE.CircleGeometry(1, 32), blushMat), sd * 0.36, -0.12, 0.006); b.scale.set(0.085, 0.05, 1); }
+  // 몸: 찜질방 옷(목 거의 없음), 벙어리장갑 손, 짧은 다리
+  const torso = ell(cloth, [0, -0.56, -0.42], [0.4, 0.4, 0.35]);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 12, 40), trim); collar.position.set(0, -0.25, -0.41); collar.rotation.x = Math.PI / 2 - 0.1; doll.add(collar);
+  const vline = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.1, -0.27, -0.17), new THREE.Vector3(0, -0.42, -0.085), new THREE.Vector3(0.1, -0.27, -0.17)]), 16, 0.02, 6, false), trim); doll.add(vline);
+  for (const sd of [-1, 1]) {
+    const arm = ell(cloth, [sd * 0.4, -0.58, -0.3], [0.12, 0.22, 0.13]); arm.rotation.set(-0.5, 0, sd * 0.35);
+    ell(skin, [sd * 0.45, -0.78, -0.13], [0.09, 0.08, 0.09]);
+    const leg = ell(trouser, [sd * 0.17, -0.86, -0.18], [0.13, 0.1, 0.2]);
+    ell(skin, [sd * 0.18, -0.86, 0.04], [0.085, 0.08, 0.075]);
+  }
+  shadowAll(doll);
+  doll.traverse(m => { if (m.isMesh && m.material === blushMat) { m.castShadow = false; m.receiveShadow = false; } });
+  // 표정과 숨쉬기
+  let mood = 'idle', blinkAt = 1.5, blinkT = -1, time = 0;
+  return {
+    doll, head, eyes, rolls,
+    setMood(m) {
+      mood = m;
+      for (const e of eyes) {
+        e.open.visible = m === 'idle';
+        e.closed.visible = m !== 'idle';
+        e.closed.geometry = m === 'happy' ? happyArc : sleepArc;
+        e.open.scale.y = 1;
+      }
+    },
+    get mood() { return mood; },
+    tick(dt) {
+      time += dt;
+      const breath = Math.sin(time * (mood === 'sleep' ? 1.6 : 2.4));
+      torso.scale.y = 0.4 * (1 + breath * (mood === 'sleep' ? 0.025 : 0.012));
+      for (const r of rolls) r.scale.setScalar(1 + breath * 0.01);
+      if (mood === 'idle') {
+        blinkAt -= dt;
+        if (blinkAt <= 0 && blinkT < 0) { blinkT = 0; blinkAt = 2 + Math.random() * 2.5; }
+        if (blinkT >= 0) { blinkT += dt; const k = blinkT / 0.16; const sy = k < 1 ? Math.max(0.08, Math.abs(1 - 2 * k)) : 1; for (const e of eyes) e.open.scale.y = sy; if (k >= 1) blinkT = -1; }
+      }
+      if (mood === 'happy') for (const e of eyes) e.closed.position.y = Math.abs(Math.sin(time * 6)) * 0.006;
+    }
   };
 }
 function hexA(hex, a) { const c = new THREE.Color(hex); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; }

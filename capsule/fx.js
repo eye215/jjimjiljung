@@ -1,6 +1,6 @@
 // 파티클(과일·하트·별·버블·반짝이), 빛 폭발, 배경 흐림(2패스 렌더) 효과.
 import * as THREE from 'three';
-import { puffyExtrude, heartShape, starShape, gloss, clay, lathe } from './models.js?v=cap-2';
+import { puffyExtrude, heartShape, starShape, gloss, clay, lathe } from './models.js?v=cap-3';
 
 function tex(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);

@@ -1,11 +1,11 @@
 // 3D 캡슐 뽑기 POC — 상태 흐름: idle(코인) → ready(손잡이) → dispensing(배출) → focus(열기) → reveal(공개) → result(획득)
 import * as THREE from 'three';
-import { BRAND, CONFIG, PRODUCTS, DEFAULT_THEME } from './products.js?v=cap-2';
-import { pickProduct, loadState, saveState, insertCoin, consumeCredit, addToCollection, resetCoins, resetCollection, advanceKnob, wrapAngle, clicksBetween, handoffPayload } from './logic.js?v=cap-2';
-import { buildMachine, buildStage, buildEnvironment, makeCapsule, makeCoin, loadProductModel, makeLipMask } from './models.js?v=cap-2';
-import { createFx, createBlurRenderer } from './fx.js?v=cap-2';
-import { createAudio } from './audio.js?v=cap-2';
-import { renderProgress, stepTag, FLOW, embedded, tellShell, clearAll } from './flow.js?v=cap-2';
+import { BRAND, CONFIG, PRODUCTS, DEFAULT_THEME } from './products.js?v=cap-3';
+import { pickProduct, loadState, saveState, insertCoin, consumeCredit, addToCollection, resetCoins, resetCollection, advanceKnob, wrapAngle, clicksBetween, handoffPayload } from './logic.js?v=cap-3';
+import { buildMachine, buildStage, buildEnvironment, makeCapsule, makeCoin, loadProductModel, makeLipMask } from './models.js?v=cap-3';
+import { createFx, createBlurRenderer } from './fx.js?v=cap-3';
+import { createAudio } from './audio.js?v=cap-3';
+import { renderProgress, stepTag, FLOW, embedded, tellShell, clearAll } from './flow.js?v=cap-3';
 const EMBED = embedded();
 
 const $ = s => document.querySelector(s);

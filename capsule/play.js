@@ -1,6 +1,6 @@
 // 한 주소에서 전체 체험: 캡슐 뽑기(index.html) → 화장대 체험(experience.html). 두 화면은 같은 출처 iframe으로 바꿔 끼우고 postMessage로 주고받음.
-import { PRODUCTS } from './products.js?v=cap-2';
-import { clearAll } from './flow.js?v=cap-2';
+import { PRODUCTS } from './products.js?v=cap-3';
+import { clearAll } from './flow.js?v=cap-3';
 
 const frame = document.getElementById('frame'), curtain = document.getElementById('curtain'), text = document.getElementById('curtain-text');
 const KEY = 'lipmask-poc:play';
