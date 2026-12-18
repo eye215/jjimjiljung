@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FAF6F2">
+<title>과일 수확</title>
+<link rel="stylesheet" href="../common/ui.css?v=mg-1">
+</head>
+<body>
+<main id="app" class="mg" data-screen="intro">
+  <div id="stage" class="mg-stage" aria-label="과일 수확 게임 화면"></div>
+
+  <header class="mg-hud" aria-live="polite">
+    <div class="mg-pill mg-timer" id="timer">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" id="timer-bar" cx="22" cy="22" r="18"/></svg>
+      <div><small>남은 시간</small><b id="timer-text">30</b></div>
+    </div>
+    <div class="mg-pill mg-goal" id="goal">
+      <div class="mg-goal-icons" id="goal-icons"></div>
+      <div class="mg-goal-text"><small>수확 목표</small><b><span id="score">0</span> / <span id="goal-n">15</span></b></div>
+      <div class="mg-goal-bar"><i id="goal-bar"></i></div>
+    </div>
+  </header>
+
+  <div id="floats" class="mg-floats" aria-hidden="true"></div>
+  <div id="countdown" class="mg-countdown" hidden></div>
+
+  <section id="intro" class="mg-sheet" aria-labelledby="intro-title">
+    <div class="mg-card">
+      <p class="mg-kicker">겨울 미니 온실</p>
+      <h1 id="intro-title">딸기 · 바나나 수확</h1>
+      <p class="mg-lead"><b id="intro-time">30</b>초 동안 잘 익은 과일<br><b id="intro-goal">15</b>개를 바구니에 담아 주세요</p>
+      <div class="mg-howto" id="howto"></div>
+      <button class="mg-btn" id="start" type="button">시작하기</button>
+    </div>
+  </section>
+
+  <section id="result" class="mg-sheet" hidden aria-labelledby="result-title">
+    <div class="mg-card">
+      <p class="mg-kicker" id="result-kicker">미션 성공</p>
+      <h2 id="result-title">바구니 가득 수확 완료!</h2>
+      <ul class="mg-stats" id="result-stats"></ul>
+      <button class="mg-btn" id="again" type="button">다시 플레이하기</button>
+    </div>
+  </section>
+
+  <button id="sound" class="mg-icon-btn" type="button" aria-pressed="false" aria-label="소리 끄기">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg>
+  </button>
+  <div id="loading" class="mg-loading">온실을 준비하고 있어요…</div>
+</main>
+<script type="module" src="./main.js?v=mg-1"></script>
+</body>
+</html>
