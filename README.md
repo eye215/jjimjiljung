@@ -199,6 +199,7 @@ npm test                         # 테스트 10종 (아래 표)
 | ✅ 배포 | 대화 안전: 손님 카드 🚫 차단(서로 신청·말풍선·메시지 차단, `blocks`), 🚩 신고(이유 입력, `reports`), 지난 대화의 '신청 받지 않기' 스위치(`chat_settings`). 로컬 모드도 같은 규칙 | Claude |
 | ✅ 배포 | 초대 링크 그룹 합류: 친구 초대 시 서버가 일회용 토큰 발급(`create_invite`, 24시간·1회), 링크(`?join=`)로 들어오면 초대한 사람 그룹에 바로 합류(`redeem_invite`, 차단·6명 제한 확인). SQL `20261031c_invites.sql` 적용 완료(Codex 보고) | Claude |
 | ✅ 배포 | 다른 기기에서 이어하기(둘러보기 → 📱, 6자리 코드 10분·1회, `20261101_transfer.sql` 적용 완료) · 신고 시트(이유 칩+메모, 유리 스타일) · 손님 카드 열 때 채팅 닫기 | Claude |
+| 🧪 PoC 브랜치 | 02 스무디 제조 미니게임(`smoothie/`, `feature/smoothie-making-poc`, main 미병합): 재료 드래그 → 뚜껑 → 길게 눌러 블렌딩(Perfect/Good) → 통 기울여 따르기 → 360° 완성 연출, 꾸미기(03)용 결과 데이터. 상세는 [`smoothie/README.md`](smoothie/README.md) | Claude |
 | ⏸ 대기 | 서버 검증(포인트·광고·인사 온기), AI 필터 |
 | 🎨 Codex | 3D 배경 디자인 시안 3종 → 확정 후 별도 브랜치에서 구현 | 아래 협업 규칙 |
 
