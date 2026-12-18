@@ -180,6 +180,7 @@ npm test                         # 테스트 10종 (아래 표)
 
 | 상태 | 항목 | 비고 |
 | --- | --- | --- |
+| 🧪 브랜치 | 팝업 미니게임 ① 과일 수확(`minigames/harvest/`, 공통 클레이 스타일 `minigames/common/`): 30초·목표 15개, 딸기 7·바나나 5, 성장·흔들림·포물선·콤보·성공 연출, 3D 과일 아이콘. 게임 본체와 분리(기존 파일 미수정) | `feature/minigame-fruit-harvest`, main 미병합, `tests/minigame-harvest.cjs` |
 | ✅ 배포 | Meshy GLB 캐릭터·애니메이션 6개, 짧은 머리 GLB, 양머리·베개·깔개·접힌 수건 GLB, 미니게임 2.5D 말기 | PR #11, #12 |
 | ✅ 배포 | iPhone 핀치 줌 후 빈 화면 버그 수정 | PR #12, `tests/touch.cjs` |
 | ✅ 이번 PR | 어깨 수건 기능 제외(GLB `assets/towels/shoulder-towel-mobile4.glb`는 보관, 옛 데이터의 플래그 4는 읽기만 하고 보내지 않음), 수면실 눕기·일어나기 화면 페이드 | `SHOULDER_ENABLED = false` |
