@@ -1,11 +1,11 @@
 // Fruit harvest minigame (standalone, no server, no login).
 // createHarvestGame({ container, config }) → minigame contract (see ../common/minigame.js).
 import { THREE, PALETTE, createWorld, fitCamera, ease } from '../common/style.js?v=mg-1';
-import { createEmitter } from '../common/minigame.js?v=mg-1';
+import { createEmitter } from '../common/minigame.js?v=mg-2';
 import { createFx } from '../common/fx.js?v=mg-1';
 import { createSounds } from '../common/audio.js?v=mg-1';
-import { FRUITS } from './fruits.js?v=mg-1';
-import { buildDiorama } from './diorama.js?v=mg-1';
+import { FRUITS } from './fruits.js?v=mg-2';
+import { buildDiorama } from './diorama.js?v=mg-2';
 
 export const DEFAULTS = Object.freeze({
   time: 30,            // seconds

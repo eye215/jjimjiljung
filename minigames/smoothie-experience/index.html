@@ -2,13 +2,30 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAF6F2">
 <title>스무디 체험</title>
-<script>location.replace('../harvest/?flow=smoothie');</script>
+<link rel="stylesheet" href="../common/ui.css?v=mg-1">
+<link rel="stylesheet" href="./choose.css?v=flow-2">
 </head>
 <body>
-<noscript>이 체험은 JavaScript와 WebGL이 필요해요.</noscript>
-<p><a href="../harvest/?flow=smoothie">과일 수확부터 시작하기</a></p>
+<main id="app" class="mg fx-choose">
+  <section class="mg-sheet fx-sheet" aria-labelledby="choose-title">
+    <div class="mg-card">
+      <p class="mg-kicker">스무디 체험 · 1단계</p>
+      <h1 id="choose-title">어떤 과일을 딸까요?</h1>
+      <p class="mg-lead">고른 과일을 수확해서 <b>스무디</b>를 만들고<br>예쁘게 꾸며 찜질중 친구에게 줘요</p>
+      <div class="fx-fruits" id="fruits" role="radiogroup" aria-label="과일 고르기">
+        <button type="button" role="radio" aria-checked="false" data-fruit="strawberry"><img alt=""><b>딸기</b><small>딸기 스무디</small></button>
+        <button type="button" role="radio" aria-checked="false" data-fruit="banana"><img alt=""><b>바나나</b><small>바나나 스무디</small></button>
+        <button type="button" role="radio" aria-checked="false" data-fruit="blueberry"><img alt=""><b>블루베리</b><small>블루베리 스무디</small></button>
+      </div>
+      <ol class="fx-steps" aria-label="체험 순서"><li>과일 수확</li><li>스무디 만들기</li><li>꾸미기</li><li>캐릭터에게 주기</li></ol>
+      <button class="mg-btn" id="start" type="button" disabled>과일을 골라 주세요</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="./choose.js?v=flow-2"></script>
 </body>
 </html>

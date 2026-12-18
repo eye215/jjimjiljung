@@ -104,6 +104,30 @@ function buildBananaTree(parent, at) {
   return { group: tree, spots, leaves, crown, bunch, bud };
 }
 
+// ---------- Blueberry bush ----------
+// A round lavender planter with a puffy mint bush; berries hang in little clusters on its face.
+function buildBlueberryBush(parent, at) {
+  const bush = new THREE.Group(); bush.position.set(...at); bush.scale.setScalar(1.15); parent.add(bush);
+  const R = 1.05, H = .62;
+  mesh(new THREE.CylinderGeometry(R, R * .86, H, 48), clay(PALETTE.lavender), bush, { pos: [0, H / 2, 0], receive: true });
+  mesh(new THREE.TorusGeometry(R, .08, 14, 56), clay(PALETTE.lavenderLight), bush, { pos: [0, H, 0], rot: [Math.PI / 2, 0, 0] });
+  mesh(new THREE.CylinderGeometry(R - .06, R - .06, .06, 48), clay(PALETTE.cocoa), bush, { pos: [0, H, 0], receive: true });
+  const leafA = clay(PALETTE.softMint), leafB = clay(PALETTE.mintDeep), leafC = clay('#AACDB3'), twig = clay(PALETTE.mintDark);
+  const crown = new THREE.Group(); crown.position.y = H; bush.add(crown);
+  // Puffy leaf clumps (back ones taller so the front berries stay in view).
+  const clumps = [[0, .95, -.35, .62], [-.55, .78, -.2, .5], [.55, .78, -.2, .5], [-.3, .5, .25, .42], [.32, .52, .25, .42], [0, 1.35, -.45, .42], [-.75, .45, -.05, .34], [.75, .45, -.05, .34]];
+  clumps.forEach(([x, y, z, r], i) => mesh(sphere, [leafA, leafB, leafC][i % 3], crown, { pos: [x, y, z], scale: [r, r * .85, r * .8] }));
+  const spots = [];
+  const berries = [[-.62, .62, .5], [-.22, .48, .72], [.24, .5, .72], [.62, .64, .5], [-.42, 1.02, .42], [.04, .92, .56], [.46, 1.02, .42], [-.1, 1.38, .18]];
+  for (const [x, y, z] of berries) {
+    const anchor = new THREE.Group(); anchor.position.set(x, y, z); anchor.rotation.set(-.35, 0, -x * .25); crown.add(anchor);
+    tube([[x * .6, y + .18, z - .25], [x * .9, y + .14, z - .08], [x, y + .02, z]], .018, twig, crown);
+    spots.push({ type: 'blueberry', anchor, scale: .72, plant: crown });
+  }
+  const shadow = contactShadow(2.6, 2.4, .3); shadow.position.y = .01; bush.add(shadow);
+  return { group: bush, spots, crown };
+}
+
 // ---------- Basket ----------
 function buildBasket(parent, at) {
   const root = new THREE.Group(); root.position.set(...at); root.userData.size = 1.25; root.scale.setScalar(1.25); parent.add(root);
@@ -232,15 +256,17 @@ export function buildDiorama(scene, fruitIds) {
   const plants = [];
   const bed = fruitIds.includes('strawberry') ? buildStrawberryBed(scene, [-.45, 0, .45]) : null;
   const tree = fruitIds.includes('banana') ? buildBananaTree(scene, [1.75, 0, -1.55]) : null;
-  if (bed) plants.push(bed); if (tree) plants.push(tree);
+  const bush = fruitIds.includes('blueberry') ? buildBlueberryBush(scene, bed ? [-2.3, 0, -1.6] : [-.25, 0, -.75]) : null;
+  if (bed) plants.push(bed); if (tree) plants.push(tree); if (bush) plants.push(bush);
   const basket = buildBasket(scene, [0, 0, 2.85]);
   const spots = plants.flatMap(p => p.spots);
   return {
-    greenhouse, bed, tree, basket, spots,
+    greenhouse, bed, tree, bush, basket, spots,
     update(dt, t) {
       greenhouse.update(dt, t); basket.update(dt);
       // Gentle breathing of the leaves so the toy garden feels alive.
       if (tree) { tree.leaves.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.3 + i) * .035; }); tree.bunch.rotation.z = Math.sin(t * 1.1) * .02; tree.bud.scale.y = .2 + Math.sin(t * 2) * .006; }
+      if (bush) { bush.crown.rotation.z = Math.sin(t * 1.1) * .015; bush.crown.scale.y = 1 + Math.sin(t * 1.6) * .015; }
       if (bed) bed.plants.forEach((p, i) => { p.rotation.y = Math.sin(t * .9 + i * 2) * .05; p.scale.y = 1 + Math.sin(t * 1.7 + i) * .02; });
     }
   };

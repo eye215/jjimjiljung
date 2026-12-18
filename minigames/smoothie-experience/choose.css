@@ -1,0 +1,15 @@
+/* Fruit choice for the smoothie experience: the harvest game's card, three fruit tiles. */
+.fx-sheet { top: 0; align-items: center; }
+.fx-fruits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 14px; }
+.fx-fruits button { display: grid; justify-items: center; gap: 2px; padding: 12px 4px 10px; border: 0; border-radius: 22px; font: inherit; color: var(--ink); cursor: pointer;
+  background: #FBF1F4; box-shadow: inset 0 0 0 2px transparent, inset 0 -3px 0 rgba(199, 165, 219, .2); transition: transform .15s, box-shadow .15s, background .15s; }
+.fx-fruits button:active { transform: scale(.96); }
+.fx-fruits button[aria-checked="true"] { background: #fff; box-shadow: inset 0 0 0 3px var(--berry), 0 8px 18px rgba(238, 129, 147, .22); transform: translateY(-3px); }
+.fx-fruits button:focus-visible { outline: 3px solid var(--lavender); outline-offset: 2px; }
+.fx-fruits img { width: 64px; height: 64px; filter: drop-shadow(0 3px 3px rgba(150, 100, 130, .2)); }
+.fx-fruits img:not([src]) { visibility: hidden; }
+.fx-fruits b { font-size: 16px; font-weight: 900; letter-spacing: -.02em; }
+.fx-fruits small { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.fx-steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; padding: 0; list-style: none; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.fx-steps li + li::before { content: '›'; margin: 0 6px; color: var(--lavender); font-weight: 900; }
+.mg-btn:disabled { cursor: default; background: linear-gradient(180deg, #EBDDE6 0%, #D8C5D3 100%); box-shadow: 0 6px 0 #C4AFC0, inset 0 3px 0 rgba(255, 255, 255, .55); text-shadow: none; }

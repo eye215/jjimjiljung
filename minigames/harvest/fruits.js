@@ -1,6 +1,6 @@
 // Fruit types for the harvest game. Each type builds a real 3D clay model whose pivot is where
 // it hangs from the plant (so it grows out of the stem), and can blend unripe → ripe.
-// Add a fruit: write `build()` + `mini()` and a plant in plants.js, then list it in config.
+// Add a fruit: write `build()` + `mini()` and a plant in diorama.js, then list it in config.
 import { THREE, PALETTE, clay } from '../common/style.js?v=mg-1';
 import { mergeVertices } from '../../vendor/three-addons/BufferGeometryUtils.js';
 
@@ -109,6 +109,48 @@ const banana = {
   }
 };
 
-const miniMats = { berry: clay(strawberry.colors.ripe, { gloss: .35 }), seed: clay(strawberry.colors.seedRipe, { bump: 0 }), banana: clay(banana.colors.ripe, { gloss: .3 }) };
+// ---------- Blueberry ----------
+// A plump, slightly flattened ball with the little five-point crown blueberries wear on top.
+// Pivot at the top (it hangs from a short stem); the crown faces up and a little forward.
+const BLUE_R = .3;
+const blueGeometry = (() => {
+  const g = new THREE.SphereGeometry(1, 28, 20); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const facet = 1 + .025 * Math.cos(5 * Math.atan2(v.z, v.x)); p.setXYZ(i, v.x * BLUE_R * facet, v.y * BLUE_R * .86, v.z * BLUE_R * facet); }
+  const m = mergeVertices(g); m.computeVertexNormals(); return m;
+})();
+function blueberryCrown(parent, mat, size = 1) {
+  const g = new THREE.Group(); g.position.y = BLUE_R * .8;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2, tip = new THREE.Mesh(sphere, mat);
+    tip.scale.set(.035, .03, .07); tip.position.set(Math.cos(a) * .07, .01, Math.sin(a) * .07); tip.rotation.y = -a + Math.PI / 2; tip.rotateX(-.5); g.add(tip);
+  }
+  const dimple = new THREE.Mesh(sphere, mat); dimple.scale.set(.06, .02, .06); g.add(dimple);
+  g.scale.setScalar(size); parent.add(g); return g;
+}
+const blueStemMat = clay(PALETTE.mintDark);
+const blueberry = {
+  id: 'blueberry', name: '블루베리',
+  colors: { unripe: '#D3E6C4', ripe: '#8E84D6', crownUnripe: '#B9D3A4', crownRipe: '#5E5499' },
+  build() {
+    const root = new THREE.Group(), body = new THREE.Group(); body.position.y = -BLUE_R * .86 - .08; root.add(body);
+    const mat = clay(this.colors.unripe, { gloss: .45 }), crownMat = clay(this.colors.crownUnripe, { bump: 0 });
+    const mesh = new THREE.Mesh(blueGeometry, mat); mesh.castShadow = true; body.add(mesh);
+    blueberryCrown(body, crownMat);
+    const stem = new THREE.Mesh(cylinder, blueStemMat); stem.scale.set(.025, .12, .025); stem.position.y = BLUE_R * .86 + .05; body.add(stem);
+    const a = new THREE.Color(this.colors.unripe), b = new THREE.Color(this.colors.ripe), ca = new THREE.Color(this.colors.crownUnripe), cb = new THREE.Color(this.colors.crownRipe);
+    return { root, body, center: new THREE.Vector3(0, -BLUE_R * .86 - .08, 0), radius: .36,
+      setRipeness(t) { mat.color.copy(a).lerp(b, t); crownMat.color.copy(ca).lerp(cb, t); },
+      setGlow(v) { mat.emissive.set(PALETTE.lavenderLight); mat.emissiveIntensity = v; },
+      dispose() { mat.dispose(); crownMat.dispose(); } };
+  },
+  mini() {
+    const g = new THREE.Group(), mesh = new THREE.Mesh(blueGeometry, miniMats.blue); mesh.castShadow = true; g.add(mesh);
+    blueberryCrown(g, miniMats.blueCrown); return g;
+  }
+};
 
-export const FRUITS = { strawberry, banana };
+const miniMats = { berry: clay(strawberry.colors.ripe, { gloss: .35 }), seed: clay(strawberry.colors.seedRipe, { bump: 0 }), banana: clay(banana.colors.ripe, { gloss: .3 }),
+  blue: clay(blueberry.colors.ripe, { gloss: .45 }), blueCrown: clay(blueberry.colors.crownRipe, { bump: 0 }) };
+
+export const FRUITS = { strawberry, banana, blueberry };

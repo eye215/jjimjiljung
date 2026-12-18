@@ -1,0 +1,46 @@
+/* The character holding the decorated smoothie. Same soft pink look as 스무디 꾸미기's photo screen. */
+:root { --ink: #6f4767; --ink-soft: #a98aa0; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font-family: var(--font); color: var(--ink); -webkit-user-select: none; user-select: none; }
+body { background: linear-gradient(180deg, #ffe9f0 0%, #ffd9e5 100%); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#app { position: fixed; inset: 0; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+
+.topbar { position: absolute; left: 0; right: 0; top: 0; padding: calc(10px + var(--safe-t)) 12px 0; display: flex; align-items: center; gap: 8px; z-index: 5; }
+.icon-btn { width: 42px; height: 42px; border-radius: 21px; display: grid; place-items: center; background: rgba(255, 255, 255, .85); box-shadow: 0 4px 12px rgba(200, 120, 160, .18); }
+.title { flex: 1; margin: 0; text-align: center; line-height: 1.15; }
+.title span { display: block; font-size: 12px; font-weight: 800; color: #f0709c; }
+.title b { font-size: 18px; font-weight: 900; letter-spacing: -.02em; }
+.spacer { width: 42px; }
+.hint { position: absolute; left: 0; right: 0; top: calc(64px + var(--safe-t)); margin: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-soft); pointer-events: none; }
+
+.panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px calc(16px + var(--safe-b)); border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 10px; z-index: 5;
+  background: rgba(255, 250, 252, .86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 -10px 30px rgba(170, 110, 150, .14); }
+.panel > .primary-btn { flex: none; }
+.actions { display: flex; gap: 10px; }
+.actions:empty, .actions:not(:has(button:not([hidden]))) { display: none; }
+.primary-btn, .ghost-btn { flex: 1; height: 50px; border-radius: 25px; font-weight: 800; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.primary-btn { color: #fff; background: linear-gradient(135deg, #ff9cbd, #c3a9ff); box-shadow: 0 8px 20px rgba(240, 112, 156, .35); flex: 1.4; }
+.ghost-btn { background: #fff; border: 2px solid #ffd5e3; }
+.primary-btn:active, .ghost-btn:active { transform: scale(.97); }
+.primary-btn:disabled { opacity: .6; }
+
+.toast { position: absolute; left: 50%; top: calc(92px + var(--safe-t)); transform: translate(-50%, -10px); padding: 10px 16px; border-radius: 18px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(111, 71, 103, .88); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 30; max-width: calc(100% - 40px); text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: linear-gradient(180deg, #ffe9f0, #ffd9e5); z-index: 40; transition: opacity .4s; font-weight: 800; color: var(--ink-soft); }
+.loading p { margin: 0; }
+.loading.hide { opacity: 0; pointer-events: none; }
+.dots { display: flex; gap: 8px; }
+.dots i { width: 12px; height: 12px; border-radius: 6px; background: #ff9cbd; animation: dot 1s ease-in-out infinite alternate; }
+.dots i:nth-child(2) { animation-delay: .2s; background: #e3a6e6; } .dots i:nth-child(3) { animation-delay: .4s; background: #c3a9ff; }
+@keyframes dot { to { transform: translateY(-10px); } }
+
+@media (min-width: 720px) {
+  .panel { left: 50%; right: auto; width: 520px; margin-left: -260px; }
+}
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }

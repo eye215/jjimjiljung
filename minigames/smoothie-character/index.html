@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffe4ec">
+  <title>찜질중 친구와 스무디</title>
+  <link rel="stylesheet" href="hold.css?v=flow-2">
+</head>
+<body>
+  <main id="app">
+    <canvas id="stage" aria-label="찜질중 캐릭터가 꾸민 스무디를 들고 있어요. 끌어서 돌려 보세요"></canvas>
+
+    <header class="topbar">
+      <button class="icon-btn" id="back" type="button" aria-label="다시 꾸미기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <p class="title"><span>완성!</span><b id="name">나의 스무디</b></p>
+      <span class="spacer"></span>
+    </header>
+    <p class="hint">끌어서 빙글 돌려 보세요</p>
+
+    <section class="panel" aria-label="완성 사진">
+      <button class="primary-btn" id="save" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>사진 저장</button>
+      <div class="actions">
+        <button class="ghost-btn" id="restart" type="button" hidden>처음부터 다시 하기</button>
+        <button class="primary-btn" id="finish" type="button" hidden>체험 완료</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="loading" id="loading"><div class="dots"><i></i><i></i><i></i></div><p>찜질중 친구가 오는 중…</p></div>
+  </main>
+  <script defer src="../smoothie-experience/flow.js?v=flow-2" data-game="smoothie-character"></script>
+  <script type="module" src="hold.js?v=flow-2"></script>
+</body>
+</html>
