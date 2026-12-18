@@ -1,0 +1,47 @@
+/* 화장대 체험 전용(공통은 style.css) */
+body.xp { background: linear-gradient(#efe6ff, #ffe9f0); }
+.prod-chip { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 9px; border: 0; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-weight: 800; font-size: 12.5px; color: var(--lav-deep); max-width: 150px; }
+.prod-chip i { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: inset 0 -2px 3px rgba(0,0,0,.08), 0 0 0 2px #fff; }
+.prod-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prod-chip:active { transform: scale(.95); }
+.embed #btn-gacha { display: none; }
+.embed .effect-sheet .btn-row.two { grid-template-columns: 1fr; }
+
+/* 손가락 안내 */
+.hint { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.hint.on { opacity: 1; }
+.hint .finger { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 6px rgba(255,255,255,.35), var(--shadow); animation: rub 1.3s ease-in-out infinite; }
+.hint span { position: absolute; left: 0; top: 26px; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow); color: var(--lav-deep); }
+body[data-phase="lid"] .hint .finger, body[data-phase="takeout"] .hint .finger { animation: swipeUp 1.3s ease-in-out infinite; }
+body[data-phase="twist"] .hint .finger { animation: none; opacity: 0; }
+@keyframes rub { 0%,100% { transform: translate(-22px, 4px); } 50% { transform: translate(22px, -4px); } }
+@keyframes swipeUp { 0% { transform: translateY(30px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+
+.twist-ring { position: fixed; left: 0; top: 0; width: 100px; height: 100px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .35s; overflow: visible; }
+.twist-ring.on { opacity: 1; }
+.twist-ring circle { fill: none; stroke-width: 4; transform-origin: 50% 50%; transform: rotate(-90deg) scaleX(-1); }
+.twist-ring .track { stroke: rgba(255,255,255,.7); stroke-dasharray: 3 5; }
+.twist-ring .arc { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 4px rgba(255,255,255,.9)); }
+.twist-ring .arrow { fill: var(--accent); transform-origin: 50px 50px; animation: orbitCcw 2s cubic-bezier(.5,0,.5,1) infinite; }
+@keyframes orbitCcw { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+
+/* 하단 진행 막대 + 다음 버튼 */
+.dock { position: fixed; left: 50%; bottom: calc(14px + var(--safe-bottom)); width: min(calc(100vw - 28px), 420px); transform: translate(-50%, 140%); z-index: 5; display: grid; gap: 8px; transition: transform .4s cubic-bezier(.2,.9,.3,1.05); }
+.dock.on { transform: translate(-50%, 0); }
+.meter { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 18px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-size: 12.5px; font-weight: 800; color: var(--lav-deep); }
+.meter[hidden] { display: none; }
+.meter .bar { height: 9px; border-radius: 5px; background: rgba(165,139,234,.16); overflow: hidden; }
+.meter .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--pink), var(--accent)); transform-origin: left; transform: scaleX(0); transition: transform .15s; }
+.meter b { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.dock .btn.primary:disabled { background: #e6def6; color: #a596bd; box-shadow: none; font-size: 14px; }
+.btn.pulse { animation: btnPulse 1.4s ease-in-out infinite; }
+@keyframes btnPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); box-shadow: 0 10px 28px rgba(255, 130, 170, .5); } }
+
+/* 특수 효과 시트 */
+.fx-prod { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--ink-soft); padding: 3px 9px 3px 4px; border-radius: 999px; background: #fff; }
+.fx-prod i { width: 14px; height: 14px; border-radius: 50%; }
+.effect-sheet h2 { margin-top: 2px; }
+.effect-sheet .fine { margin: 0 2px 12px; }
+.effect-sheet .btn.primary:disabled { opacity: .85; }
+body[data-phase="effect"] .toast, body[data-phase="done"] .toast { bottom: calc(300px + var(--safe-bottom)); }
+@media (prefers-reduced-motion: reduce) { .hint .finger, .twist-ring .arrow, .btn.pulse, .prog-bar i.now { animation: none; } }

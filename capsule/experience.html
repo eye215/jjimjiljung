@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#f5efff">
+  <title>립 슬리핑 마스크 화장대 체험 · POC</title>
+  <meta name="claude:search" content="3D 립 슬리핑 마스크 제품 체험. 화장대에서 포장지를 뜯고 상자와 용기 뚜껑을 열고, 스패출러로 제형을 떠서 클레이 입술에 바르고, 밤사이 시간을 빨리 감은 뒤 아침에 티슈로 닦으면 과일 발자국 특수 효과를 얻는다.">
+  <link rel="stylesheet" href="./style.css?v=cap-2">
+  <link rel="stylesheet" href="./experience.css?v=cap-2">
+</head>
+<body data-phase="loading" class="xp">
+  <canvas id="stage" aria-label="3D 화장대 체험"></canvas>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span><span class="brand-text"><b id="brand-name">BRAND</b><small>LIP MASK CARE</small></span></div>
+    <div class="actions">
+      <button id="product-chip" class="prod-chip" type="button" title="체험 중인 제품"><i id="chip-dot"></i><span id="chip-name"></span></button>
+      <button id="btn-sound" class="icon-btn" type="button" aria-label="소리 끄기">
+        <svg class="snd-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
+        <svg class="snd-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>
+      </button>
+      <button id="btn-reset" class="icon-btn" type="button" aria-label="처음부터 다시">
+        <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none"/><path d="M4 4v4.5h4.5" fill="none"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="progress-row"><div class="progress" id="progress" role="progressbar"></div><span class="prog-label" id="prog-label"></span></div>
+  <div class="guide" id="guide" role="status" aria-live="polite"><span class="step" id="guide-step">6/11</span><span id="guide-text">불러오는 중…</span></div>
+
+  <div class="hint" id="hint" aria-hidden="true"><i class="finger"></i><span id="hint-text"></span></div>
+  <svg class="twist-ring" id="twist-ring" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" class="track"/>
+    <circle cx="50" cy="50" r="46" class="arc" id="twist-arc" pathLength="100"/>
+    <path class="arrow" d="M50 0 l-7 4 7 4 z"/>
+  </svg>
+
+  <div class="dock" id="dock">
+    <div class="meter" id="meter"><span id="meter-label"></span><div class="bar"><i id="meter-fill"></i></div><b id="meter-pct">0%</b></div>
+    <button id="btn-next" class="btn primary" type="button" hidden disabled>🌙 잠자기</button>
+  </div>
+
+  <section class="sheet effect-sheet" id="effect-sheet" hidden aria-label="특수 효과">
+    <div class="grabber"></div>
+    <div class="result-head"><span class="rarity">SPECIAL EFFECT</span><span class="fx-prod"><i id="fx-dot"></i><span id="fx-product"></span></span></div>
+    <h2 id="fx-name"></h2>
+    <p class="desc" id="fx-desc"></p>
+    <p class="fine">미리보기예요. 실제 캐릭터 이동·맵과는 아직 연결하지 않았어요.</p>
+    <button id="btn-complete" class="btn primary" type="button">체험 완료</button>
+    <div class="btn-row two"><button id="btn-restart" class="btn" type="button">처음부터 다시 하기</button><a id="btn-gacha" class="btn" href="./index.html">캡슐 뽑기로</a></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="loading" id="loading"><div class="ball"></div><p>화장대를 준비하고 있어요</p></div>
+  <noscript>JavaScript를 켜야 체험할 수 있어요.</noscript>
+
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/loaders/GLTFLoader.js": "./vendor/three-addons/GLTFLoader.js" } }</script>
+  <script type="module" src="./experience.js?v=cap-2"></script>
+  <script>
+    window.addEventListener('error', e => { const l = document.getElementById('loading'); if (l && !document.body.dataset.ready) l.querySelector('p').textContent = '3D를 불러오지 못했어요 · 새로고침해 주세요'; });
+  </script>
+</body>
+</html>

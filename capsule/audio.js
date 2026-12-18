@@ -2,6 +2,7 @@
 
 export function createAudio() {
   let ctx = null, master = null, verb = null, whirGain = null, whirFilter = null;
+  const loops = {};
   let muted = false;
   try { muted = localStorage.getItem('capsule-draw:muted') === '1'; } catch { /* noop */ }
   let lastTock = 0;
@@ -22,6 +23,14 @@ export function createAudio() {
     whirFilter = ctx.createBiquadFilter(); whirFilter.type = 'bandpass'; whirFilter.frequency.value = 520; whirFilter.Q.value = 2.2;
     whirGain = ctx.createGain(); whirGain.gain.value = 0;
     src.connect(whirFilter).connect(whirGain).connect(master); src.start();
+    // 체험용 연속음: 제형 바르기(촉촉한 미끄러짐), 티슈 닦기(사각사각), 시계 가속 등
+    const mkLoop = (name, type, freq, q) => {
+      const n = ctx.createBufferSource(); n.buffer = noiseBuffer(2.5); n.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(master); n.start();
+      loops[name] = { f, g, base: freq };
+    };
+    mkLoop('glide', 'bandpass', 900, 0.9); mkLoop('wipe', 'bandpass', 3200, 0.7); mkLoop('rustle', 'highpass', 2400, 0.5);
   }
 
   function impulse(seconds, decay) {
@@ -36,7 +45,9 @@ export function createAudio() {
   }
   const ready = () => ctx && ctx.state === 'running' && !muted;
 
+  const fin = (...v) => v.every(x => x == null || Number.isFinite(x));
   function tone({ freq = 440, to = null, type = 'sine', at = 0, dur = 0.2, vol = 0.2, attack = 0.004, wet = 0, detune = 0 }) {
+    if (!fin(freq, to, at, dur, vol) || vol <= 0) return;
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t); o.detune.value = detune;
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -45,6 +56,7 @@ export function createAudio() {
     o.start(t); o.stop(t + dur + 0.05);
   }
   function noise({ at = 0, dur = 0.1, vol = 0.2, type = 'bandpass', freq = 1200, q = 1, to = null, wet = 0 }) {
+    if (!fin(freq, to, at, dur, vol, q) || vol <= 0) return;
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noiseBuffer(dur + 0.05); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
     if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -126,6 +138,75 @@ export function createAudio() {
       });
       [0, 1, 2, 3, 2, 1].forEach((n, i) => tone({ freq: chord[n] * 4, at: 0.8 + i * 0.11, dur: 0.6, vol: 0.025, wet: 1 }));
     },
+    // ---- 화장대 체험 ----
+    loop(name, level, pitch = 1) {
+      const l = loops[name]; if (!l) return;
+      if (!Number.isFinite(level)) level = 0; if (!Number.isFinite(pitch)) pitch = 1;
+      l.g.gain.setTargetAtTime(muted ? 0 : Math.max(0, Math.min(0.25, level)), ctx.currentTime, 0.06);
+      l.f.frequency.setTargetAtTime(l.base * pitch, ctx.currentTime, 0.08);
+    },
+    tear(strength = 1) { // 포장지 찢는 소리: 짧은 노이즈 알갱이 여러 개
+      if (!ready()) return;
+      for (let i = 0; i < 5; i++) noise({ at: i * 0.012 + Math.random() * 0.01, dur: 0.02 + Math.random() * 0.03, vol: 0.05 + strength * 0.06, freq: 1800 + Math.random() * 3500, q: 1.5 });
+    },
+    rip(level = 0.5) { // 길게 찢기는 종이: 거친 대역 노이즈 + 섬유 끊기는 딱딱 소리
+      if (!ready()) return;
+      noise({ dur: 0.07 + level * 0.06, vol: 0.05 + level * 0.09, type: 'bandpass', freq: 1500 + Math.random() * 2200, q: 0.9 });
+      for (let i = 0; i < 3; i++) noise({ at: Math.random() * 0.06, dur: 0.008, vol: 0.05 + level * 0.06, type: 'highpass', freq: 3500 + Math.random() * 3000, q: 0.7 });
+    },
+    satin(amount = 0.5) { if (!ready()) return; noise({ dur: 0.09, vol: 0.02 + amount * 0.035, type: 'bandpass', freq: 2600 + amount * 1800, q: 2.5 }); },
+    untie() { // 매듭이 스르륵 풀림
+      if (!ready()) return;
+      noise({ dur: 0.5, vol: 0.09, type: 'bandpass', freq: 1800, to: 5200, q: 1.6 });
+      tone({ freq: 660, to: 990, at: 0.05, dur: 0.25, vol: 0.05, type: 'triangle', wet: 0.4 });
+    },
+    paperFall(i = 0) { if (!ready()) return; noise({ at: i * 0.03, dur: 0.22, vol: 0.06, type: 'bandpass', freq: 900 + Math.random() * 700, to: 500, q: 0.8 }); },
+    unwrapDone() { if (!ready()) return; noise({ dur: 0.45, vol: 0.12, type: 'bandpass', freq: 2600, to: 900, q: 0.8 }); tone({ freq: 880, to: 1320, at: 0.15, dur: 0.3, vol: 0.05, type: 'triangle', wet: 0.5 }); },
+    lidCreak(amount) { if (!ready()) return; noise({ dur: 0.06, vol: 0.03 + amount * 0.04, freq: 600 + amount * 500, q: 6 }); },
+    boxOpen() { // 종이 상자 뚜껑이 '폭' 열리는 공기 소리
+      if (!ready()) return;
+      tone({ freq: 120, to: 70, dur: 0.25, vol: 0.18 }); noise({ dur: 0.3, vol: 0.1, type: 'lowpass', freq: 900, to: 300 });
+      noise({ at: 0.05, dur: 0.35, vol: 0.05, type: 'bandpass', freq: 3000, q: 0.6 });
+    },
+    boxClose() { if (!ready()) return; tone({ freq: 140, to: 90, dur: 0.12, vol: 0.12 }); noise({ dur: 0.08, vol: 0.05, type: 'lowpass', freq: 700 }); },
+    lift() { if (!ready()) return; noise({ dur: 0.25, vol: 0.06, type: 'bandpass', freq: 2200, to: 4200, q: 0.7 }); tone({ freq: 520, to: 780, dur: 0.18, vol: 0.05, type: 'triangle' }); },
+    place() { if (!ready()) return; tone({ freq: 300, dur: 0.07, vol: 0.12, type: 'sine' }); tone({ freq: 1200, dur: 0.04, vol: 0.04, type: 'triangle' }); },
+    thread() { // 뚜껑 나사산 딸깍
+      if (!ready()) return;
+      noise({ dur: 0.018, vol: 0.06, freq: 2600 + Math.random() * 600, q: 5 }); tone({ freq: 420 + Math.random() * 40, dur: 0.03, vol: 0.03, type: 'triangle' });
+    },
+    sealPop() { if (!ready()) return; tone({ freq: 620, to: 1500, dur: 0.09, vol: 0.18 }); noise({ dur: 0.06, vol: 0.06, type: 'highpass', freq: 3000 }); tone({ freq: 1760, at: 0.1, dur: 0.5, vol: 0.04, type: 'sine', wet: 0.7 }); },
+    squish(amount = 0.5) { // 말랑한 제형을 누르는 소리
+      if (!ready()) return;
+      const f = 180 + Math.random() * 80;
+      tone({ freq: f, to: f * 0.6, dur: 0.12, vol: 0.06 + amount * 0.05, type: 'sine' });
+      noise({ dur: 0.08, vol: 0.03 + amount * 0.03, type: 'lowpass', freq: 600 + Math.random() * 300 });
+    },
+    stretch(amount) { if (!ready()) return; tone({ freq: 200 + amount * 500, dur: 0.06, vol: 0.025, type: 'sine' }); },
+    snap() { // 늘어난 제형이 톡 끊어짐
+      if (!ready()) return;
+      tone({ freq: 900, to: 260, dur: 0.12, vol: 0.16 }); tone({ freq: 420, to: 640, at: 0.06, dur: 0.16, vol: 0.08, type: 'sine' });
+      noise({ dur: 0.05, vol: 0.05, type: 'lowpass', freq: 1200 });
+    },
+    applyDone() { if (!ready()) return; [1318.5, 1568, 2093].forEach((f, i) => tone({ freq: f, at: i * 0.09, dur: 0.5, vol: 0.06, type: 'triangle', wet: 0.6 })); },
+    night() { // 잔잔한 자장가 화음
+      if (!ready()) return;
+      [261.63, 329.63, 392, 493.88].forEach((f, i) => tone({ freq: f, at: i * 0.05, dur: 2.4, vol: 0.04, attack: 0.5, type: 'sine', wet: 0.9 }));
+      [784, 659.25, 587.33, 523.25].forEach((f, i) => tone({ freq: f * 2, at: 0.5 + i * 0.32, dur: 0.9, vol: 0.03, wet: 1 }));
+    },
+    tick(rate = 1) { if (!ready()) return; noise({ dur: 0.012, vol: 0.04, freq: 4200, q: 6 }); tone({ freq: 1900 * rate, dur: 0.02, vol: 0.015, type: 'square' }); },
+    morning() { // 햇살 + 새소리 흉내
+      if (!ready()) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone({ freq: f, at: i * 0.12, dur: 1.6, vol: 0.05, attack: 0.08, type: 'triangle', wet: 0.6 }));
+      for (let i = 0; i < 3; i++) { const t = 0.7 + i * 0.28; tone({ freq: 3200, to: 4200, at: t, dur: 0.07, vol: 0.03 }); tone({ freq: 3600, to: 2900, at: t + 0.08, dur: 0.08, vol: 0.025 }); }
+    },
+    clean() { if (!ready()) return; [1568, 2093, 2637, 3136].forEach((f, i) => tone({ freq: f, at: i * 0.07, dur: 0.7, vol: 0.04, type: 'sine', wet: 0.8 })); },
+    footPop(i = 0) {
+      if (!ready()) return;
+      const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+      const f = scale[i % scale.length];
+      tone({ freq: f * 0.5, to: f, dur: 0.12, vol: 0.08, type: 'sine' }); tone({ freq: f * 2, at: 0.03, dur: 0.25, vol: 0.025, type: 'triangle', wet: 0.5 });
+    },
     tap() { if (!ready()) return; tone({ freq: 1320, dur: 0.05, vol: 0.05, type: 'triangle' }); },
     deny() { if (!ready()) return; tone({ freq: 300, to: 220, dur: 0.14, vol: 0.08, type: 'triangle' }); }
   };
@@ -139,6 +220,7 @@ export function createAudio() {
       try { localStorage.setItem('capsule-draw:muted', muted ? '1' : '0'); } catch { /* noop */ }
       if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.03);
       if (muted && whirGain) whirGain.gain.value = 0;
+      if (muted) Object.values(loops).forEach(l => { l.g.gain.value = 0; });
     }
   };
 }

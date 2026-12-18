@@ -202,6 +202,7 @@ npm test                         # 테스트 10종 (아래 표)
 | ⏸ 대기 | 서버 검증(포인트·광고·인사 온기), AI 필터 |
 | 🎨 Codex | 3D 배경 디자인 시안 3종 → 확정 후 별도 브랜치에서 구현 | 아래 협업 규칙 |
 | 🧪 독립 브랜치 | 3D 캡슐 립마스크 뽑기 POC: `capsule/` 폴더 독립 웹 콘텐츠(코인 드래그 → 하트 손잡이 회전 → 배출·확대·흐림 → 비틀어 열기 → 제품 공개·360° → 컬렉션·체험 전달·이미지 저장). 본 서비스 코드와 분리, **main 미병합** | `feature/capsule-draw-poc`, [capsule/README.md](capsule/README.md), `npm run test:capsule` |
+| 🧪 독립 브랜치 | 립 슬리핑 마스크 전체 체험 POC: 뽑기 + 화장대 체험 11단계(리본 풀기·포장지 찢기·상자·용기 → 스패출러 덜기 → 클레이 입술 바르기 → 취침 시간 빨리 감기 → 아침 티슈 닦기 → 과일 발자국 효과), `capsule/play.html` 한 주소 진행. 본 서비스 코드와 분리, **main 미병합** | `feature/lipmask-experience-poc`, [capsule/README.md](capsule/README.md), `npm run test:capsule` |
 
 ### 캐릭터 담당
 - **캐릭터 모델은 사용자가 직접 다시 만듭니다.** Claude는 `character.js`와 캐릭터 GLB를 건드리지 않고, 새 GLB가 `assets/`에 올라오면 연결만 합니다(Mixamo 뼈대 + Walking/Running/Sit/Sleep/Wave 동작, 옷은 흰색·연회색이면 랜덤 색 입히기 가능).

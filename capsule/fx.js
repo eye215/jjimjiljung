@@ -1,6 +1,6 @@
 // 파티클(과일·하트·별·버블·반짝이), 빛 폭발, 배경 흐림(2패스 렌더) 효과.
 import * as THREE from 'three';
-import { puffyExtrude, heartShape, starShape, gloss } from './models.js?v=cap-1';
+import { puffyExtrude, heartShape, starShape, gloss, clay, lathe } from './models.js?v=cap-2';
 
 function tex(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
@@ -34,7 +34,25 @@ const raysTex = () => tex(512, (c, s) => {
   }
 });
 
-export const KINDS = ['heart', 'strawberrySlice', 'star', 'cream', 'bubble', 'sparkle'];
+const zTex = () => tex(128, (c, s) => {
+  c.font = '900 92px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 14; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText('Z', s / 2, s / 2 + 4);
+  c.fillStyle = '#a995ff'; c.fillText('Z', s / 2, s / 2 + 4);
+});
+function strawberryGeo() {
+  const pts = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(Math.max(0.001, Math.sin(Math.pow(t, 0.75) * Math.PI * 0.92) * 0.42 * (0.55 + 0.45 * t)), -0.5 + t)); }
+  pts[0].x = 0; pts.push(new THREE.Vector2(0, 0.5));
+  return lathe(pts, 16);
+}
+function bananaShape() { // 초승달 모양
+  const s = new THREE.Shape();
+  s.absarc(0, -0.25, 0.62, Math.PI * 0.2, Math.PI * 0.8, false);
+  s.absarc(0, -0.02, 0.46, Math.PI * 0.78, Math.PI * 0.22, true);
+  return s;
+}
+
+export const KINDS = ['heart', 'strawberrySlice', 'strawberry', 'star', 'banana', 'cream', 'bubble', 'sparkle', 'paper', 'zzz'];
 
 export function createFx(scene, camera) {
   const HERO = 1, CAP = 90;
@@ -45,7 +63,11 @@ export function createFx(scene, camera) {
     star: { geo: puffyExtrude(starShape(0.5, 0.25, 5), 0.16, 0.1, 3), mat: gloss('#ffffff', { emissive: new THREE.Color('#ffcf4d'), emissiveIntensity: 0.25 }), size: 0.085, colors: ['#ffd84d', '#ffe98f', '#ffc533', '#fff3bf'] },
     cream: { geo: new THREE.SphereGeometry(0.5, 14, 10), mat: gloss('#ffffff'), size: 0.05, colors: ['#fffaf0', '#fff3d6', '#ffffff', '#ffeec2'] },
     bubble: { geo: new THREE.SphereGeometry(0.5, 20, 14), mat: new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, roughness: 0.05, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, depthWrite: false }), size: 0.08, colors: ['#c8b6ff', '#a995ff', '#e0d6ff', '#b7a3ff'] },
-    sparkle: { geo: plane, mat: new THREE.MeshBasicMaterial({ map: sparkleTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), size: 0.09, billboard: true, colors: ['#ffffff', '#fff3c4', '#ffe0ef', '#e7ddff'] }
+    sparkle: { geo: plane, mat: new THREE.MeshBasicMaterial({ map: sparkleTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), size: 0.09, billboard: true, colors: ['#ffffff', '#fff3c4', '#ffe0ef', '#e7ddff'] },
+    strawberry: { geo: strawberryGeo(), mat: clay('#ffffff'), size: 0.08, colors: ['#ff8fab', '#ff7a9a', '#ffa3ba'] },
+    banana: { geo: puffyExtrude(bananaShape(), 0.14, 0.1, 3), mat: clay('#ffffff'), size: 0.11, colors: ['#ffd966', '#ffe17f', '#ffcf4a'] },
+    paper: { geo: plane, mat: new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.9 }), size: 0.06, colors: ['#ffffff'] },
+    zzz: { geo: plane, mat: new THREE.MeshBasicMaterial({ map: zTex(), transparent: true, depthWrite: false }), size: 0.12, billboard: true, colors: ['#ffffff', '#f3eeff', '#ffe9f2'] }
   };
   const pools = {};
   for (const [kind, d] of Object.entries(defs)) {
@@ -73,7 +95,7 @@ export function createFx(scene, camera) {
       spin: new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6),
       size: d.size * (opts.scale ?? (0.6 + Math.random() * 0.8)),
       life: 0, max: opts.life ?? (1.2 + Math.random() * 1.2),
-      g: opts.gravity ?? (kind === 'bubble' ? -0.25 : kind === 'sparkle' ? 0 : 0.9),
+      g: opts.gravity ?? (kind === 'bubble' ? -0.25 : kind === 'sparkle' || kind === 'zzz' ? 0 : 0.9),
       drag: opts.drag ?? 1.6,
       color: (opts.colors || d.colors)[Math.floor(Math.random() * (opts.colors || d.colors).length)]
     });
@@ -132,7 +154,7 @@ export function createFx(scene, camera) {
 
   function clear() { for (const p of Object.values(pools)) { p.items.length = 0; p.mesh.count = 0; } raysOn = 0; }
   const count = () => Object.values(pools).reduce((s, p) => s + p.items.length, 0);
-  return { burst, sparkleAround, ambient, flash, stopRays, update, clear, count, HERO };
+  return { spawn, burst, sparkleAround, ambient, flash, stopRays, update, clear, count, HERO };
 }
 
 // 배경(레이어 0)을 흐리게 그리고, 주인공(레이어 1)은 선명하게 위에 그립니다.
@@ -182,7 +204,8 @@ export function createBlurRenderer(renderer) {
       }
       compMat.uniforms.tex.value = rtA.texture; compMat.uniforms.amount.value = amount; pass(compMat, null);
       camera.layers.set(1);
-      const auto = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = auto;
+      // 배경색(scene.background)이 있으면 두 번째 그리기에서 화면을 다시 지우므로 잠시 뺌
+      const auto = renderer.autoClear, bg = scene.background; renderer.autoClear = false; scene.background = null; renderer.clearDepth(); renderer.render(scene, camera); scene.background = bg; renderer.autoClear = auto;
       camera.layers.enable(0);
     }
   };

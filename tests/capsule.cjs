@@ -39,8 +39,9 @@ const server = http.createServer((req, res) => {
     const shot = name => page.screenshot({ path: path.join(output, `capsule-${name}.png`) });
 
     let s = await st();
-    assert.equal(s.phase, 'idle'); assert.equal(s.coins, 3, '테스트 코인 3개');
-    assert.equal(await page.locator('#coin-count').textContent(), '3');
+    assert.equal(s.phase, 'idle'); assert.equal(s.coins, 1, '테스트 코인 1개');
+    assert.equal(await page.locator('#guide-step').textContent(), '1/11'); assert.equal(await page.locator('.prog-bar i').count(), 11);
+    assert.equal(await page.locator('#coin-count').textContent(), '1');
     await shot('1-idle');
 
     // 손잡이는 코인 없이 돌아가지 않음
@@ -53,14 +54,16 @@ const server = http.createServer((req, res) => {
     // STEP 1: 코인 → 투입구 드래그 (중간에 놓으면 제자리로)
     let pos = await sc(); const c = pos.coins[0];
     await touch('touchStart', c.x, c.y); await touch('touchMove', c.x, c.y - 120); await touch('touchEnd');
-    await page.waitForTimeout(300); assert.equal((await st()).coins, 3, '투입구 밖에 놓으면 코인 유지');
+    await page.waitForTimeout(300); assert.equal((await st()).coins, 1, '투입구 밖에 놓으면 코인 유지');
+    await page.waitForFunction(() => window.__capsule.screen().coins.length === 1); // 코인이 제자리로 돌아올 때까지
     pos = await sc(); const c2 = pos.coins[0];
     await touch('touchStart', c2.x, c2.y);
     for (let i = 1; i <= 14; i++) { await touch('touchMove', c2.x + (pos.slot.x - c2.x) * i / 14, c2.y + (pos.slot.y - c2.y) * i / 14); await page.waitForTimeout(16); }
     await touch('touchEnd');
     await waitPhase('ready');
-    s = await st(); assert.equal(s.coins, 2); assert.equal(s.credit, 1);
-    assert.equal(await page.locator('#coin-count').textContent(), '2');
+    s = await st(); assert.equal(s.coins, 0); assert.equal(s.credit, 1);
+    assert.equal(await page.locator('#guide-step').textContent(), '2/11');
+    assert.equal(await page.locator('#coin-count').textContent(), '0');
     await page.waitForTimeout(800); await shot('2-ready');
 
     // STEP 2: 손잡이 반 바퀴 → 아직 배출 안 됨, 반시계로는 래칫
@@ -117,11 +120,6 @@ const server = http.createServer((req, res) => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(600); await shot('8-zoom');
 
-    // 체험하기: 데이터 전달
-    await page.locator('#btn-try').tap();
-    const handoff = await page.evaluate(() => JSON.parse(localStorage.getItem('capsule-draw:handoff')));
-    assert.equal(handoff.type, 'capsule-draw/product'); assert.equal(handoff.product.id, 'blueberry-jelly'); assert.equal(handoff.ownedCount, 1);
-
     // 이미지 저장
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-save').tap()]);
     const saved = path.join(output, 'capsule-saved-card.png'); await download.saveAs(saved);
@@ -137,7 +135,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('.col-card.locked').count(), 2);
     // 코인 초기화
     await page.locator('#btn-reset-coins').tap();
-    assert.equal((await st()).coins, 3);
+    assert.equal((await st()).coins, 1);
     // 컬렉션 비우기는 두 번 눌러야 함(첫 번째는 확인 문구만)
     await page.locator('#btn-reset-col').tap();
     assert.equal((await st()).collection['blueberry-jelly'].count, 1);
@@ -148,14 +146,25 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(400);
     await page.locator('#btn-again').tap();
     await page.waitForFunction(() => window.__capsule.state().blur < 0.05);
-    s = await st(); assert.equal(s.phase, 'idle'); assert.equal(s.coins, 3);
+    s = await st(); assert.equal(s.phase, 'idle'); assert.equal(s.coins, 1);
     await page.waitForTimeout(600); await shot('10-again');
 
     // 새로고침해도 컬렉션 유지
     await page.reload(); await page.waitForSelector('body[data-ready="true"]');
-    s = await st(); assert.equal(s.collection['blueberry-jelly'].count, 1); assert.equal(s.coins, 3);
+    s = await st(); assert.equal(s.collection['blueberry-jelly'].count, 1); assert.equal(s.coins, 1);
 
-    assert.deepEqual(errors, []);
+    // 체험하기: 컬렉션에서 다시 열어 제품 데이터를 넘기고 화장대 체험으로 이동
+    await page.locator('#btn-collection').tap();
+    await page.waitForFunction(() => document.querySelectorAll('#col-grid img').length === 3);
+    await page.locator('.col-card.owned').tap();
+    await page.waitForSelector('#result.open'); await page.waitForTimeout(400);
+    await Promise.all([page.waitForURL(/experience\.html\?product=blueberry-jelly/), page.locator('#btn-try').tap()]);
+    const handoff = await page.evaluate(() => JSON.parse(localStorage.getItem('capsule-draw:handoff')));
+    assert.equal(handoff.type, 'capsule-draw/product'); assert.equal(handoff.product.id, 'blueberry-jelly'); assert.equal(handoff.ownedCount, 1);
+    await page.waitForSelector('body[data-ready="true"]');
+    assert.equal(await page.evaluate(() => window.__lipmask.product()), 'blueberry-jelly', '체험이 같은 제품으로 시작');
+
+    assert.deepEqual(errors, [], errors.join(' | '));
     console.log('capsule e2e ok');
   } finally {
     await browser.close(); server.close();

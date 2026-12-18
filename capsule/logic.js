@@ -99,3 +99,37 @@ export function handoffPayload(product, { drawId, obtainedAt, count }) {
     }
   };
 }
+
+// ---- 화장대 체험: 칠한/닦은 면적 계산(UV 격자) ----
+// required: 셀마다 1이면 진행도 계산에 포함. mark: 붓이 지나간 셀.
+export function createGrid(w, h, required = null) {
+  return { w, h, required: required || new Uint8Array(w * h).fill(1), mark: new Uint8Array(w * h), need: 0, done: 0, init: false };
+}
+function tally(g) { if (!g.init) { g.need = g.required.reduce((s, v) => s + v, 0); g.init = true; } }
+// (u, v)는 0~1, ru·rv는 UV 단위 반지름(타원 붓). 새로 칠한 필요 셀 수를 돌려줌.
+export function markEllipse(g, u, v, ru, rv) {
+  tally(g);
+  let added = 0;
+  const x0 = Math.max(0, Math.floor((u - ru) * g.w)), x1 = Math.min(g.w - 1, Math.floor((u + ru) * g.w));
+  const y0 = Math.max(0, Math.floor((v - rv) * g.h)), y1 = Math.min(g.h - 1, Math.floor((v + rv) * g.h));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const cu = (x + 0.5) / g.w, cv = (y + 0.5) / g.h, du = (cu - u) / ru, dv = (cv - v) / rv;
+    if (du * du + dv * dv > 1) continue;
+    const i = y * g.w + x;
+    if (!g.mark[i]) { g.mark[i] = 1; if (g.required[i]) { g.done++; added++; } }
+  }
+  return added;
+}
+export function coverage(g) { tally(g); return g.need ? g.done / g.need : 0; }
+// 칠한 셀만 다음 단계(닦기)의 필요 셀로 삼을 때
+export function gridFromMarks(g) { const req = new Uint8Array(g.w * g.h); for (let i = 0; i < req.length; i++) req[i] = g.mark[i] && g.required[i] ? 1 : 0; return createGrid(g.w, g.h, req); }
+
+// 뚜껑 돌리기(반시계 = 열기): 화면 각도 변화(시계 +)를 받아 열린 각도를 늘림
+export function unscrew(total, screenDelta, max) {
+  return Math.max(0, Math.min(max, total - wrapAngle(screenDelta)));
+}
+
+// 효과 획득 기록
+export function effectPayload(product, now = Date.now()) {
+  return { type: 'capsule-draw/effect', version: 1, productId: product.id, fruit: product.fruit, effect: { ...product.effect }, unlockedAt: new Date(now).toISOString() };
+}

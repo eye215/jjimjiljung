@@ -1,10 +1,12 @@
 // 3D 캡슐 뽑기 POC — 상태 흐름: idle(코인) → ready(손잡이) → dispensing(배출) → focus(열기) → reveal(공개) → result(획득)
 import * as THREE from 'three';
-import { BRAND, CONFIG, PRODUCTS, DEFAULT_THEME } from './products.js?v=cap-1';
-import { pickProduct, loadState, saveState, insertCoin, consumeCredit, addToCollection, resetCoins, resetCollection, advanceKnob, wrapAngle, clicksBetween, handoffPayload } from './logic.js?v=cap-1';
-import { buildMachine, buildStage, buildEnvironment, makeCapsule, makeCoin, loadProductModel, makeLipMask } from './models.js?v=cap-1';
-import { createFx, createBlurRenderer } from './fx.js?v=cap-1';
-import { createAudio } from './audio.js?v=cap-1';
+import { BRAND, CONFIG, PRODUCTS, DEFAULT_THEME } from './products.js?v=cap-2';
+import { pickProduct, loadState, saveState, insertCoin, consumeCredit, addToCollection, resetCoins, resetCollection, advanceKnob, wrapAngle, clicksBetween, handoffPayload } from './logic.js?v=cap-2';
+import { buildMachine, buildStage, buildEnvironment, makeCapsule, makeCoin, loadProductModel, makeLipMask } from './models.js?v=cap-2';
+import { createFx, createBlurRenderer } from './fx.js?v=cap-2';
+import { createAudio } from './audio.js?v=cap-2';
+import { renderProgress, stepTag, FLOW, embedded, tellShell, clearAll } from './flow.js?v=cap-2';
+const EMBED = embedded();
 
 const $ = s => document.querySelector(s);
 const canvas = $('#stage');
@@ -213,23 +215,28 @@ function knobScreen() { const c = toScreen(knobWorld), e = toScreen(knobWorld.cl
 function slotScreen() { return toScreen(parts.slotWorld()); }
 
 // ---------- 안내 문구 ----------
+// 단계 표시는 전체 흐름(뽑기 1~5 + 화장대 체험 6~11) 기준
 const GUIDE = {
-  idle: ['STEP 1', '코인을 끌어 투입구에 쏙 넣어 주세요'],
-  empty: ['코인 0', '코인을 다 썼어요 · 컬렉션에서 충전해요'],
-  ready: ['STEP 2', '하트 손잡이를 시계 방향으로 한 바퀴!'],
-  dispensing: ['STEP 3', '데구르르… 캡슐이 나오고 있어요'],
-  focus: ['STEP 4', '캡슐을 좌우로 비틀어 열어 보세요'],
-  opening: ['STEP 4', '조금만 더! 계속 비틀어 주세요'],
-  reveal: ['STEP 5', '두근두근, 제품 공개!'],
-  result: ['STEP 6', '획득 완료! 돌려 보고 확대해 보세요'],
-  inspect: ['컬렉션', '드래그로 돌리고, 핀치·휠로 확대해요']
+  idle: ['coin', '코인을 끌어 투입구에 쏙 넣어 주세요'],
+  empty: ['coin', '코인을 다 썼어요 · 코인을 눌러 다시 받아요'],
+  ready: ['knob', '하트 손잡이를 시계 방향으로 한 바퀴!'],
+  dispensing: ['dispense', '데구르르… 캡슐이 나오고 있어요'],
+  focus: ['open', '캡슐을 좌우로 비틀어 열어 보세요'],
+  opening: ['open', '조금만 더! 계속 비틀어 주세요'],
+  reveal: ['obtain', '두근두근, 제품 공개!'],
+  result: ['obtain', '획득 완료! 돌려 보고 확대해 보세요'],
+  inspect: ['obtain', '드래그로 돌리고, 핀치·휠로 확대해요']
 };
 function setGuide() {
   const key = phase === 'idle' && state.coins === 0 ? 'empty' : phase;
-  const [s, t] = GUIDE[key] || GUIDE.idle;
-  if (ui.text.textContent !== t) { ui.step.textContent = s; ui.text.textContent = t; ui.guide.classList.remove('pop'); void ui.guide.offsetWidth; ui.guide.classList.add('pop'); }
+  const [id, t] = GUIDE[key] || GUIDE.idle;
+  const tag = phase === 'inspect' ? '컬렉션' : stepTag(id);
+  if (ui.text.textContent !== t || ui.step.textContent !== tag) { ui.step.textContent = tag; ui.text.textContent = t; ui.guide.classList.remove('pop'); void ui.guide.offsetWidth; ui.guide.classList.add('pop'); }
+  renderProgress($('#progress'), id); const pl = $('#prog-label'); if (pl) pl.textContent = FLOW.find(f => f.id === id).label;
   document.body.dataset.phase = phase;
+  if (lastFlowStep !== id) { lastFlowStep = id; tellShell({ type: 'flow:step', step: id, phase }); }
 }
+let lastFlowStep = null;
 let toastTimer = 0;
 function toast(msg, ms = 2200) { ui.toast.textContent = msg; ui.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), ms); }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* noop */ } }
@@ -584,10 +591,11 @@ function openResult() {
   else { tag.textContent = `중복 획득 · 보유 ${rec?.count}개`; tag.className = 'newtag dup'; }
   $('#r-name').textContent = p.name; $('#r-tagline').textContent = p.tagline; $('#r-desc').textContent = p.description;
   $('#btn-again').textContent = shown.mode === 'inspect' ? '기계로 돌아가기' : '다시 뽑기';
-  ui.result.hidden = false; requestAnimationFrame(() => { ui.result.classList.add('open'); setTimeout(applyView, 30); });
+  clearTimeout(resultHideTimer); ui.result.hidden = false; requestAnimationFrame(() => { ui.result.classList.add('open'); setTimeout(applyView, 30); });
   setTimeout(applyView, 400);
 }
-function closeResult() { ui.result.classList.remove('open'); setTimeout(() => { ui.result.hidden = true; }, 280); }
+let resultHideTimer = 0;
+function closeResult() { ui.result.classList.remove('open'); clearTimeout(resultHideTimer); resultHideTimer = setTimeout(() => { ui.result.hidden = true; }, 280); }
 
 function backToMachine() {
   closeResult(); fx.stopRays();
@@ -604,6 +612,11 @@ $('#btn-try').addEventListener('click', () => { audio.unlock(); audio.sfx.tap();
 $('#btn-save').addEventListener('click', () => { audio.unlock(); audio.sfx.tap(); saveImage(); });
 $('#btn-col2').addEventListener('click', () => { audio.unlock(); audio.sfx.tap(); openCollection(); });
 $('#btn-collection').addEventListener('click', () => { audio.unlock(); audio.sfx.tap(); openCollection(); });
+ui.coinChip.addEventListener('click', () => {
+  audio.unlock();
+  if (state.coins > 0 || phase !== 'idle') { audio.sfx.tap(); toast(`테스트 코인 ${state.coins}개 남았어요`); return; }
+  resetCoins(state, CONFIG); save(); syncCoins(); setGuide(); audio.sfx.powerOn(); toast(`테스트 코인 ${CONFIG.testCoins}개를 다시 받았어요 🪙`);
+});
 ui.sound.addEventListener('click', () => { audio.unlock(); audio.setMuted(!audio.muted); syncSoundBtn(); });
 function syncSoundBtn() { ui.sound.classList.toggle('off', audio.muted); ui.sound.setAttribute('aria-label', audio.muted ? '소리 켜기' : '소리 끄기'); }
 syncSoundBtn();
@@ -615,9 +628,10 @@ function tryProduct() {
   const payload = handoffPayload(p, { drawId: shown.record?.drawId || `view-${Date.now().toString(36)}`, obtainedAt: shown.record?.obtainedAt || entry.lastAt, count: entry.count });
   try { localStorage.setItem(CONFIG.handoff.storageKey, JSON.stringify(payload)); } catch { /* noop */ }
   window.dispatchEvent(new CustomEvent('capsule:experience', { detail: payload }));
-  if (CONFIG.handoff.postMessageOrigin && window.parent !== window) window.parent.postMessage(payload, CONFIG.handoff.postMessageOrigin);
+  if (CONFIG.handoff.postMessageOrigin && window.parent !== window && !EMBED) window.parent.postMessage(payload, CONFIG.handoff.postMessageOrigin);
   window.__capsuleLastHandoff = payload;
   console.info('[capsule-draw] handoff', payload);
+  if (EMBED) { tellShell({ type: 'capsule:obtained', payload }); return; } // 전체 체험(play.html)이 화장대 체험으로 넘겨 줌
   if (CONFIG.handoff.experienceUrl) { location.href = `${CONFIG.handoff.experienceUrl}${CONFIG.handoff.experienceUrl.includes('?') ? '&' : '?'}product=${encodeURIComponent(p.id)}`; return; }
   toast(`💋 ${p.short} 데이터를 체험 모듈로 넘겼어요 (체험 모듈 연결 예정)`, 3000);
 }
@@ -755,6 +769,14 @@ $('#btn-reset-col').addEventListener('click', e => {
   if (Date.now() - resetArm > 3000) { resetArm = Date.now(); btn.textContent = '한 번 더 누르면 비워요'; setTimeout(() => { btn.textContent = '컬렉션 비우기'; }, 3000); return; }
   resetArm = 0; btn.textContent = '컬렉션 비우기';
   resetCollection(state); save(); renderCollection(); toast('컬렉션을 비웠어요');
+});
+// 전체 체험 초기화(뽑기 기록·코인·체험 효과 모두): 두 번 눌러 확인
+let resetAllArm = 0;
+$('#btn-reset-all').addEventListener('click', e => {
+  const btn = e.currentTarget;
+  if (Date.now() - resetAllArm > 3000) { resetAllArm = Date.now(); btn.textContent = '한 번 더 누르면 처음부터'; setTimeout(() => { btn.textContent = '↺ 전체 체험 처음부터'; }, 3000); return; }
+  if (tellShell({ type: 'flow:restart' })) return;
+  clearAll(); location.reload();
 });
 async function inspectProduct(p) {
   closeCollection();

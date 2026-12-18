@@ -62,13 +62,13 @@ export function puffyExtrude(shape, depth, bevel, segs = 5) {
   g.center(); g.computeVertexNormals(); return g;
 }
 
-function canvasTexture(w, h, draw) {
+export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-function shadowAll(obj, cast = true, receive = true) { obj.traverse(o => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = receive; } }); return obj; }
+export function shadowAll(obj, cast = true, receive = true) { obj.traverse(o => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = receive; } }); return obj; }
 
 // ---------- 과일 장식 ----------
 export function makeStrawberry(scale = 1) {
@@ -219,7 +219,7 @@ export function makeCoin() {
 }
 
 // ---------- 립마스크 제품 ----------
-function labelTexture(product) {
+export function labelTexture(product) {
   const m = product.model;
   return canvasTexture(2048, 300, (c, w, h) => {
     c.fillStyle = m.jar; c.fillRect(0, 0, w, h);

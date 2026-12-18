@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand-text b { font-size: 13px; letter-spacing: .06em; color: var(--lav-deep); white-space: nowrap; }
 .brand-text small { font-size: 9.5px; letter-spacing: .12em; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .actions { display: flex; align-items: center; gap: 8px; }
-.coin-chip { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-weight: 800; font-size: 16px; }
+.coin-chip { border: 0; color: inherit; font-family: inherit; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-weight: 800; font-size: 16px; }
 .coin-chip.empty { color: #c5a9b6; }
 .coin-ico { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3c8, #ffd98c 55%, #f2b866); box-shadow: inset 0 0 0 2.5px rgba(214,150,70,.45), 0 2px 4px rgba(214,150,70,.35); position: relative; }
 .coin-ico::after { content: '♥'; position: absolute; inset: 0; display: grid; place-items: center; color: #ff8fb1; font-size: 12px; font-style: normal; }
@@ -33,8 +33,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .badge { position: absolute; top: -3px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 11px; font-weight: 800; display: none; place-items: center; box-shadow: 0 2px 6px rgba(255,120,160,.5); }
 .badge.on { display: grid; animation: bump .6s cubic-bezier(.3,1.8,.5,1); }
 
+/* 전체 진행(뽑기 1~5 · 체험 6~11) */
+.progress-row { position: fixed; left: 14px; right: 14px; top: calc(58px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 0 auto; pointer-events: none; }
+.progress { flex: 1; min-width: 0; }
+.prog-bar { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; padding: 4px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 2px 8px rgba(120, 90, 170, .12); }
+.prog-bar i { height: 6px; border-radius: 3px; background: rgba(165, 139, 234, .18); transition: background .4s; }
+.prog-bar i.done { background: color-mix(in srgb, var(--accent) 55%, #fff); }
+.prog-bar i.now { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); animation: nowPulse 1.4s ease-in-out infinite; }
+.prog-label { flex: none; font-size: 11px; font-weight: 800; color: var(--lav-deep); padding: 3px 9px; border-radius: 999px; background: var(--glass); box-shadow: 0 2px 8px rgba(120, 90, 170, .12); }
+@keyframes nowPulse { 50% { opacity: .55; } }
+
 /* 단계 안내 */
-.guide { position: fixed; left: 14px; right: 14px; margin: 0 auto; width: fit-content; top: calc(62px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; max-width: 520px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-size: 13.5px; font-weight: 700; line-height: 1.3; pointer-events: none; }
+.guide { position: fixed; left: 14px; right: 14px; margin: 0 auto; width: fit-content; top: calc(84px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; max-width: 520px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow); font-size: 13.5px; font-weight: 700; line-height: 1.3; pointer-events: none; }
 .guide .step { flex: none; padding: 4px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .06em; transition: background .6s; }
 .guide.pop { animation: guidePop .5s cubic-bezier(.3,1.6,.5,1); }
 @keyframes guidePop { 0% { transform: scale(.92); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
@@ -96,6 +106,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .col-card em { font-style: normal; font-size: 10px; color: #b2a4c8; font-weight: 700; }
 .col-card.owned:active { transform: scale(.96); }
 .col-foot { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.col-foot .wide { grid-column: 1 / -1; padding: 8px; font-size: 13px; }
 .fine { font-size: 11px; color: #ab9fbf; line-height: 1.45; margin: 12px 2px 0; }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #e7defa; border-top-color: var(--lav); animation: spin .8s linear infinite; }
 
