@@ -45,13 +45,15 @@ export async function createTracker(want = { face: true, pose: true, hands: true
     }
   };
   const tasks = {};
-  if (want.face) { onProgress('얼굴 인식 모델'); tasks.face = await make(FaceLandmarker, 'face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); }
-  if (want.pose) { onProgress('몸 인식 모델'); tasks.pose = await make(PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: 1 }); }
-  if (want.hands) { onProgress('손 인식 모델'); tasks.hands = await make(GestureRecognizer, 'gesture_recognizer.task', { numHands: 2 }); }
+  if (want.face) { onProgress('얼굴 인식 모델'); tasks.face = await make(FaceLandmarker, 'face_landmarker.task', { numFaces: want.people || 2, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); }
+  if (want.pose) { onProgress('몸 인식 모델'); tasks.pose = await make(PoseLandmarker, 'pose_landmarker_lite.task', { numPoses: want.people || 2 }); }
+  if (want.hands) { onProgress('손 인식 모델'); tasks.hands = await make(GestureRecognizer, 'gesture_recognizer.task', { numHands: 2 * (want.people || 2) }); }
 
   const stats = { hz: 0, inferMs: 0, latencyMs: 0, delegate: Object.fromEntries(Object.entries(tasks).map(([k, v]) => [k, v.delegate])), ticks: 0 };
   let timer = 0, running = false, lastTs = -1, tick = 0, interval = 50, lastTick = 0;
-  const latest = { face: null, pose: null, hands: null, at: 0 };
+  // `people`: one entry per person ({ face, pose, hands }), left to right in the camera image.
+  // `face` / `pose` / `hands` stay as the first person's, for single-person callers.
+  const latest = { people: [], faces: [], poses: [], face: null, pose: null, hands: null, at: 0 };
 
   function step(video, onResult) {
     if (!running) return;
@@ -59,10 +61,12 @@ export async function createTracker(want = { face: true, pose: true, hands: true
     if (video.readyState >= 2 && video.videoWidth) {
       let ts = Math.round(start); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
       try {
-        if (tasks.face) latest.face = readFace(tasks.face.task.detectForVideo(video, ts));
-        if (tasks.pose) latest.pose = readPose(tasks.pose.task.detectForVideo(video, ts));
+        if (tasks.face) latest.faces = readFaces(tasks.face.task.detectForVideo(video, ts));
+        if (tasks.pose) latest.poses = readPoses(tasks.pose.task.detectForVideo(video, ts));
         // Hands are the most expensive; every other tick is plenty for held gestures.
-        if (tasks.hands && tick % 2 === 0) latest.hands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
+        if (tasks.hands && tick % 2 === 0) latest.allHands = readHands(tasks.hands.task.recognizeForVideo(video, ts));
+        latest.people = groupPeople(latest.faces, latest.poses, latest.allHands || []);
+        latest.face = latest.people[0]?.face || null; latest.pose = latest.people[0]?.pose || null; latest.hands = latest.people[0]?.hands || null;
       } catch (error) { console.warn('recognition failed', error); }
       latest.at = performance.now(); tick++;
       const ms = latest.at - start;
@@ -79,14 +83,37 @@ export async function createTracker(want = { face: true, pose: true, hands: true
   return {
     stats, latest,
     start(video, onResult) { if (running) return; running = true; step(video, onResult); },
-    stop() { running = false; clearTimeout(timer); latest.face = latest.pose = latest.hands = null; },
+    stop() { running = false; clearTimeout(timer); latest.face = latest.pose = latest.hands = latest.allHands = null; latest.people = []; latest.faces = []; latest.poses = []; },
     close() { this.stop(); for (const t of Object.values(tasks)) try { t.task.close(); } catch { /* already closed */ } }
   };
 }
 
 // ---- Result readers: plain numbers only, nothing kept beyond the latest frame. ----
-function readFace(result) {
-  const m = result.facialTransformationMatrixes?.[0]?.data, shapes = result.faceBlendshapes?.[0]?.categories;
+const readFaces = result => (result.faceLandmarks || []).map((_, i) => readFace(result, i)).filter(Boolean);
+const readPoses = result => (result.landmarks || []).map((_, i) => readPose(result, i)).filter(Boolean);
+// Pair each body with the face nearest its nose, give each person the hands nearest them,
+// and order people left to right (camera image x).
+export function groupPeople(faces, poses, hands) {
+  const people = [], used = new Set();
+  for (const pose of poses) {
+    const nose = pose.image[0]; let best = -1, bestD = .2;
+    faces.forEach((f, i) => { if (used.has(i) || !f.box) return; const d = Math.hypot(f.box.cx - nose.x, f.box.cy - nose.y); if (d < bestD) { bestD = d; best = i; } });
+    if (best >= 0) used.add(best);
+    people.push({ face: best >= 0 ? faces[best] : null, pose, x: (pose.image[11].x + pose.image[12].x) / 2 });
+  }
+  faces.forEach((f, i) => { if (!used.has(i)) people.push({ face: f, pose: null, x: f.box?.cx ?? .5 }); });
+  people.sort((a, b) => a.x - b.x);
+  for (const p of people) p.hands = [];
+  for (const h of hands) {
+    let best = null, bestD = Infinity;
+    for (const p of people) { const d = Math.abs(h.points[0].x - p.x); if (d < bestD) { bestD = d; best = p; } }
+    best?.hands.push(h);
+  }
+  for (const p of people) { if (!p.hands.length) p.hands = null; p.size = p.face?.box ? p.face.box.w : p.pose ? Math.abs(p.pose.image[11].x - p.pose.image[12].x) / 2 : 0; }
+  return people;
+}
+function readFace(result, i = 0) {
+  const m = result.facialTransformationMatrixes?.[i]?.data, shapes = result.faceBlendshapes?.[i]?.categories;
   if (!m || !shapes) return null;
   const s = Object.fromEntries(shapes.map(c => [c.categoryName, c.score]));
   // Column-major rotation part: yaw (turn), pitch (nod), roll (tilt) in the camera's frame.
@@ -98,7 +125,7 @@ function readFace(result) {
     jaw: s.jawOpen ?? 0, pucker: s.mouthPucker ?? 0, funnel: s.mouthFunnel ?? 0,
     browUp: s.browInnerUp ?? 0, cheek: ((s.cheekSquintLeft ?? 0) + (s.cheekSquintRight ?? 0)) / 2,
     // Face box in normalised image coords (for cheek-heart detection).
-    box: faceBox(result.faceLandmarks?.[0])
+    box: faceBox(result.faceLandmarks?.[i])
   };
 }
 function faceBox(points) {
@@ -106,8 +133,8 @@ function faceBox(points) {
   for (const p of points) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
-function readPose(result) {
-  const world = result.worldLandmarks?.[0], image = result.landmarks?.[0];
+function readPose(result, i = 0) {
+  const world = result.worldLandmarks?.[i], image = result.landmarks?.[i];
   if (!world || !image) return null;
   return { world: world.map(p => ({ x: p.x, y: p.y, z: p.z, v: p.visibility ?? 1 })), image: image.map(p => ({ x: p.x, y: p.y, v: p.visibility ?? 1 })) };
 }

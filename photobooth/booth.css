@@ -71,6 +71,8 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .place { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; width: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
 .place input[type=range] { width: 100%; accent-color: var(--accent); }
 .place .check { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; color: var(--ink); }
+.place .people span { align-self: center; min-width: 32px; }
+.place .row button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .place .row { display: flex; gap: 6px; grid-column: 1 / -1; }
 .place .row button { flex: 1; height: 36px; border-radius: 10px; background: #fff; font-weight: 700; color: var(--ink); }
 .shoot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: auto; }

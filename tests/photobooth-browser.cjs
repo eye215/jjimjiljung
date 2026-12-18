@@ -38,6 +38,13 @@ const cameraFile = process.argv.includes('--camera') ? process.argv[process.argv
     for (const pose of ['cheer', 'heart', 'wave']) { await page.evaluate(p => { window.__booth.state.pose = p; }, pose); await page.waitForTimeout(500); }
     await page.click('[data-tab="face"]'); await page.locator('.opt', { hasText: '활짝' }).click();
     await page.click('[data-tab="frame"]'); await page.locator('.opt', { hasText: '스티커' }).click();
+    if (!(await page.evaluate(() => window.__booth.state.tracking))) {
+      // Friends mode (manual): two characters, each in its own outfit colour, both in the photo.
+      await page.click('[data-tab="place"]'); await page.click('[data-people="2"]');
+      await page.waitForFunction(() => window.__booth.stage.count === 2 && window.__booth.stage.actors[1]?.holder.visible !== false);
+      const xs = await page.evaluate(() => window.__booth.stage.actors.map(a => a.slot.x));
+      assert(xs[0] > 0 && xs[1] < 0, 'two characters stand apart');
+    }
     await page.click('#shutter');
     await page.waitForFunction(() => document.querySelector('#app').dataset.screen === 'result', null, { timeout: 20000 });
     const photo = await page.evaluate(async () => { const img = document.querySelector('#photo'); await img.decode(); const b = await (await fetch(img.src)).blob(); return { w: img.naturalWidth, h: img.naturalHeight, type: b.type, size: b.size }; });

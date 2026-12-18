@@ -100,7 +100,9 @@ export default {
   async loadCharacter(renderer) {
     const model = await loadPlushModel();
     const kit = createCharacterKit(renderer, model, {});
-    return { plush: kit.plush, create: () => kit.createCharacter(PALETTES.peach), height: 1.35, actorScale: .62 };
+    // Friends mode: each extra person gets the next outfit colour.
+    const palettes = [PALETTES.peach, PALETTES.lilac, PALETTES.mint];
+    return { plush: kit.plush, create: (i = 0) => kit.createCharacter(palettes[i % palettes.length]), height: 1.35, actorScale: .62 };
   },
   // Rig bones the retargeter drives (names inside the GLB). Swap for another rig.
   bones: {
