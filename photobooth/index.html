@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fff4ea">
+  <title>AI 포토부스</title>
+  <link rel="stylesheet" href="booth.css?v=pb-1">
+</head>
+<body>
+  <main id="app" data-screen="home">
+    <!-- 1. Mode select -->
+    <section class="screen home" data-for="home">
+      <header class="home-head">
+        <p class="eyebrow" id="brand-name">찜질중</p>
+        <h1>AI 포토부스</h1>
+        <p class="lead">내 표정과 몸짓을 따라 하는 캐릭터와 사진을 찍어요.</p>
+      </header>
+      <button class="mode-card" data-mode="with" type="button">
+        <span class="mode-art with" aria-hidden="true"></span>
+        <span class="mode-text"><strong>캐릭터랑 같이 찍기</strong><small>내 모습 옆에 캐릭터가 함께 나와요</small></span>
+      </button>
+      <button class="mode-card" data-mode="as" type="button">
+        <span class="mode-art as" aria-hidden="true"></span>
+        <span class="mode-text"><strong>캐릭터가 되어 찍기</strong><small>내 얼굴은 안 나오고 캐릭터만 찍혀요</small></span>
+      </button>
+      <p class="privacy">카메라 영상은 이 기기 안에서만 처리돼요. 서버로 보내거나 저장하지 않고, 마이크는 쓰지 않아요.</p>
+    </section>
+
+    <!-- 2. Booth -->
+    <section class="screen booth" data-for="booth">
+      <div class="stage" id="stage">
+        <canvas class="layer" id="bg"></canvas>
+        <video class="layer" id="video" playsinline muted></video>
+        <canvas class="layer" id="three"></canvas>
+        <canvas class="layer" id="fx"></canvas>
+        <video class="pip" id="pip" playsinline muted hidden></video>
+        <div class="topbar">
+          <button class="icon-btn" id="exit" type="button" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="mode-chip" id="mode-chip">캐릭터랑 같이 찍기</span>
+          <button class="toggle" id="track-toggle" type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
+        </div>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="gesture" id="gesture" aria-live="polite"></div>
+        <div class="countdown" id="countdown" aria-live="assertive"></div>
+        <div class="loading" id="loading" hidden><span class="spinner"></span><p id="loading-text">불러오는 중</p></div>
+        <pre class="hud" id="hud" hidden></pre>
+      </div>
+      <div class="controls">
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="bg" aria-selected="true">배경</button>
+          <button role="tab" data-tab="frame">프레임</button>
+          <button role="tab" data-tab="face">표정</button>
+          <button role="tab" data-tab="pose">포즈</button>
+          <button role="tab" data-tab="place">위치</button>
+        </nav>
+        <div class="panel" id="panel"></div>
+        <div class="shoot-row">
+          <button class="side-btn" id="hud-toggle" type="button">성능</button>
+          <button class="shutter" id="shutter" type="button" aria-label="3초 뒤 촬영"><span></span></button>
+          <button class="side-btn" id="mirror" type="button" aria-pressed="true">거울 모드</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Result -->
+    <section class="screen result" data-for="result">
+      <img id="photo" alt="찍은 사진">
+      <div class="result-actions">
+        <button class="primary" id="save" type="button">사진 저장</button>
+        <button class="secondary" id="retake" type="button">다시 찍기</button>
+      </div>
+      <p class="hint" id="save-hint"></p>
+    </section>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+  <script type="module" src="booth.js?v=pb-1"></script>
+</body>
+</html>
