@@ -68,10 +68,10 @@ const server = http.createServer((req, res) => {
     const arc = async (from, to, steps) => { for (let i = 1; i <= steps; i++) { const a = from + (to - from) * i / steps; await touch('touchMove', k.x + Math.cos(a) * R, k.y + Math.sin(a) * R); await page.waitForTimeout(12); } };
     await touch('touchStart', k.x, k.y - R);
     await arc(-Math.PI / 2, Math.PI / 2, 24);
-    s = await st(); assert.equal(s.phase, 'ready'); assert.ok(s.knob > 2.6 && s.knob < 3.5, 'half turn ' + s.knob);
+    await page.waitForTimeout(300); s = await st(); assert.equal(s.phase, 'ready'); assert.ok(s.knob > 2.6 && s.knob < 3.5, 'half turn ' + s.knob);
     const halfKnob = s.knob;
     await arc(Math.PI / 2, 0, 8); // 반대로 90°
-    s = await st(); assert.ok(s.knob > halfKnob - 0.66 && s.knob < halfKnob, '반시계는 딸깍 한 칸+약간만 되돌아감 ' + halfKnob + '→' + s.knob);
+    await page.waitForTimeout(300); s = await st(); assert.ok(s.knob > halfKnob - 0.66 && s.knob < halfKnob, '반시계는 딸깍 한 칸+약간만 되돌아감 ' + halfKnob + '→' + s.knob);
     await arc(0, Math.PI * 1.75, 40);
     await touch('touchEnd');
     s = await st(); assert.equal(s.phase, 'dispensing'); assert.equal(s.credit, 0); assert.equal(s.product, 'blueberry-jelly');
@@ -85,20 +85,20 @@ const server = http.createServer((req, res) => {
 
     // STEP 4: 좌우 드래그로 조금씩 열림
     await touch('touchStart', 195, 420);
-    let x = 195, dir = 1, half = false;
+    let x = 195, dir = 1, half = false, popParticles = 0;
     for (let i = 0; i < 80; i++) {
       const nx = 195 + dir * 130;
       for (let j = 1; j <= 4; j++) await touch('touchMove', x + (nx - x) * j / 4, 420);
       x = nx; dir = -dir;
       s = await st();
       if (!half && s.open > 0.4 && s.open < 0.9) { half = true; assert.equal(s.phase, 'opening'); await shot('5-opening'); }
-      if (s.phase === 'reveal') break;
+      if (s.phase === 'reveal' || s.phase === 'result') { popParticles = s.particles; break; }
     }
     await touch('touchEnd');
     assert.ok(half, '중간 단계(조금 벌어짐)를 거침');
     assert.ok(['reveal', 'result'].includes((await st()).phase));
     await page.waitForTimeout(300); await shot('6-pop');
-    assert.ok((await st()).particles > 30, '열림 파티클');
+    assert.ok(popParticles > 30, '열림 파티클 ' + popParticles);
 
     // STEP 5~6: 결과
     await waitPhase('result');
@@ -126,6 +126,8 @@ const server = http.createServer((req, res) => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-save').tap()]);
     const saved = path.join(output, 'capsule-saved-card.png'); await download.saveAs(saved);
     assert.ok(fs.statSync(saved).size > 50000, '저장 이미지 크기');
+    await page.waitForSelector('#saved:not([hidden])'); await shot('8b-saved');
+    await page.locator('#saved-close').tap();
 
     // 컬렉션: 획득 1종은 3D 썸네일, 나머지 실루엣
     await page.locator('#btn-col2').tap();
@@ -136,6 +138,10 @@ const server = http.createServer((req, res) => {
     // 코인 초기화
     await page.locator('#btn-reset-coins').tap();
     assert.equal((await st()).coins, 3);
+    // 컬렉션 비우기는 두 번 눌러야 함(첫 번째는 확인 문구만)
+    await page.locator('#btn-reset-col').tap();
+    assert.equal((await st()).collection['blueberry-jelly'].count, 1);
+    assert.match(await page.locator('#btn-reset-col').textContent(), /한 번 더/);
     await page.locator('#col-close').tap();
 
     // 다시 뽑기 → 기계 화면, 테마 복귀

@@ -623,7 +623,9 @@ function tryProduct() {
 }
 
 // ---------- 이미지 저장 ----------
-let captureReq = null;
+let captureReq = null, savedUrl = null;
+$('#saved-close').addEventListener('click', () => { $('#saved').hidden = true; });
+$('#saved').addEventListener('click', e => { if (e.target.id === 'saved') $('#saved').hidden = true; });
 function saveImage() {
   if (!shown) return;
   captureReq = cnv => {
@@ -636,21 +638,28 @@ function saveImage() {
       if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: shown?.product.name }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      // 미리보기를 띄우고(길게 눌러 저장 가능), 마우스 환경에서는 바로 다운로드도 시도
+      if (savedUrl) URL.revokeObjectURL(savedUrl);
+      savedUrl = URL.createObjectURL(blob);
+      $('#saved-img').src = savedUrl; const dl = $('#saved-dl'); dl.href = savedUrl; dl.download = name;
+      $('#saved').hidden = false;
+      if (!coarse || !(navigator.canShare)) { const a = document.createElement('a'); a.href = savedUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
       window.__capsuleLastImage = { name, size: blob.size };
-      toast('이미지를 저장했어요 📸');
+      toast('획득 카드를 만들었어요 📸');
     }, 'image/png');
   };
 }
 // 저장용 장면: 확대 상태와 상관없이 기본 구도로 한 번 그려서 복사한 뒤 원래 시점으로 되돌립니다.
 function renderForCapture(fn) {
+  if (!shown) return;
   const saved = { pos: cam.pos.clone(), target: cam.target.clone(), offY: cam.offY, blur: cam.blur, zoom: cam.zoom };
   cam.zoom = 1; focusView(0, 0.7);
   cam.pos.copy(camGoal.pos); cam.target.copy(camGoal.target); cam.offY = camGoal.offY; cam.blur = 1;
+  const rot = shown.model.rotation.clone(); shown.model.rotation.set(0.06, -0.28, 0); // 라벨이 보이는 정면 3/4 각도
   updateCamera(0); camera.updateMatrixWorld();
   blur.render(scene, camera, cam.blur);
   try { fn(renderer.domElement); } finally {
+    shown.model.rotation.copy(rot);
     Object.assign(cam, { offY: saved.offY, blur: saved.blur, zoom: saved.zoom }); cam.pos.copy(saved.pos); cam.target.copy(saved.target);
     applyView(); updateCamera(0); blur.render(scene, camera, cam.blur);
   }
@@ -740,8 +749,11 @@ function openCollection() {
 function closeCollection() { ui.collection.classList.remove('open'); setTimeout(() => { ui.collection.hidden = true; }, 260); }
 $('#col-close').addEventListener('click', () => { audio.sfx.tap(); closeCollection(); });
 $('#btn-reset-coins').addEventListener('click', () => { audio.unlock(); resetCoins(state, CONFIG); save(); syncCoins(); renderCollection(); setGuide(); audio.sfx.powerOn(); toast(`테스트 코인 ${CONFIG.testCoins}개를 다시 받았어요 🪙`); });
-$('#btn-reset-col').addEventListener('click', () => {
-  if (!confirm('컬렉션 기록을 모두 지울까요? (테스트용)')) return;
+let resetArm = 0; // 두 번 눌러 확인(미리보기 프레임에서는 confirm()이 막힘)
+$('#btn-reset-col').addEventListener('click', e => {
+  const btn = e.currentTarget;
+  if (Date.now() - resetArm > 3000) { resetArm = Date.now(); btn.textContent = '한 번 더 누르면 비워요'; setTimeout(() => { btn.textContent = '컬렉션 비우기'; }, 3000); return; }
+  resetArm = 0; btn.textContent = '컬렉션 비우기';
   resetCollection(state); save(); renderCollection(); toast('컬렉션을 비웠어요');
 });
 async function inspectProduct(p) {

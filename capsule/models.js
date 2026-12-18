@@ -1,6 +1,6 @@
 // 클레이 토이 스타일 3D 모델: 뽑기 기계, 젤리 캡슐, 코인, 과일 장식, 립마스크 제품. 모두 코드로 만듭니다.
 import * as THREE from 'three';
-import { GLTFLoader } from './vendor/three-addons/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // ---------- 재질 ----------
 export const clay = (color, o = {}) => new THREE.MeshPhysicalMaterial({

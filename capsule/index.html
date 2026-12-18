@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#f5efff">
   <title>캡슐 립마스크 뽑기 · POC</title>
+  <meta name="claude:search" content="3D 캡슐 뽑기 기계 체험 페이지. 코인을 끌어 넣고 하트 손잡이를 돌리면 젤리 캡슐이 굴러 나오고, 캡슐을 비틀어 열면 립마스크 제품이 파티클과 함께 공개된다. 파스텔 클레이 토이 스타일의 가챠, 캡슐토이, 언박싱 미니게임.">
   <link rel="stylesheet" href="./style.css?v=cap-1">
 </head>
 <body data-phase="loading">
@@ -68,11 +69,18 @@
     <p class="fine">가상 아이템 POC입니다. 실제 경품·결제·로그인과 연결되지 않으며, 기록은 이 기기에만 저장돼요.</p>
   </section>
 
+  <div class="saved" id="saved" hidden>
+    <div class="saved-card">
+      <img id="saved-img" alt="획득 카드 이미지">
+      <p>이미지를 길게 누르거나(모바일) 다운로드로 저장하세요</p>
+      <div class="btn-row two"><a id="saved-dl" class="btn" href="#" download>다운로드</a><button id="saved-close" class="btn" type="button">닫기</button></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="loading" id="loading"><div class="ball"></div><p>뽑기 기계를 준비하고 있어요</p></div>
   <noscript>JavaScript를 켜야 뽑기를 할 수 있어요.</noscript>
 
-  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/loaders/GLTFLoader.js": "./vendor/three-addons/GLTFLoader.js" } }</script>
   <script type="module" src="./main.js?v=cap-1"></script>
   <script>
     window.addEventListener('error', e => { const l = document.getElementById('loading'); if (l && !document.body.dataset.ready) l.querySelector('p').textContent = '3D를 불러오지 못했어요 · 새로고침해 주세요'; });
