@@ -17,10 +17,10 @@ export function guardNetwork() {
   if (navigator.sendBeacon) navigator.sendBeacon = () => false;
 }
 
-export async function openCamera(video) {
+export async function openCamera(video, facing = 'user') {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no-camera-api'), { code: 'unsupported' });
   // Video only: the booth never asks for the microphone.
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30, max: 30 } } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30, max: 30 } } });
   video.srcObject = stream; video.muted = true; video.playsInline = true;
   await video.play();
   if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));

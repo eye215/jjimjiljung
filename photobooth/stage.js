@@ -22,11 +22,28 @@ export async function createStage(canvas, brand) {
   const loaded = await brand.loadCharacter(renderer);
   const character = loaded.create();
   const holder = new THREE.Group(); holder.add(character.root); scene.add(holder);
+  // Soft contact shadow under the feet (reads as standing on the floor in the AR camera view).
+  const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 128;
+  { const c = shadowCanvas.getContext('2d'), g = c.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(40,25,15,.42)'); g.addColorStop(.6, 'rgba(40,25,15,.16)'); g.addColorStop(1, 'rgba(40,25,15,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.95, .6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .005; shadow.renderOrder = -1; holder.add(shadow);
   character.root.scale.setScalar(loaded.actorScale ?? 1);
   const H = loaded.height ?? 1.35;
   // Frame: the whole standing character fits with room above for effects.
-  const dist = H * 1.08 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  camera.position.set(0, H * .52, dist); camera.lookAt(0, H * .52, 0);
+  // Framing: 0 = whole body, 1 = waist up, 1.6 = face. Shots are fractions of the character's
+  // real height (measured from the posed mesh): [framing, centre, half view height].
+  character.animate('stand', false, 0, true); character.root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(character.root, true);
+  const bottom = Math.min(0, bounds.min.y), tall = (bounds.max.y - bottom) || H;
+  const SHOTS = [[0, .5, .58], [1, .64, .4], [1.6, .72, .3]];
+  let framing = 0, framingGoal = 0;
+  function placeCamera() {
+    const k = framing <= 1 ? 0 : 1, a = SHOTS[k], b = SHOTS[k + 1], t = Math.min(1, Math.max(0, (framing - a[0]) / (b[0] - a[0])));
+    const c = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t;
+    camera.position.set(0, bottom + tall * c, tall * h / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  }
+  placeCamera(); camera.lookAt(0, camera.position.y, 0);
+  const baseView = camera.quaternion.clone(), viewGoal = new THREE.Quaternion();
 
   const rig = findRig(character.root, brand.bones);
   if (!new URLSearchParams(location.search).has('nosoften')) {
@@ -44,6 +61,7 @@ export async function createStage(canvas, brand) {
   function update(dt) {
     elapsed += dt;
     if (frozen) dt = 0;
+    if (Math.abs(framing - framingGoal) > .001) { framing = damp(framing, framingGoal, 3.5, dt); placeCamera(); }
     holder.position.set(placement.x * H * .9, placement.y * H, 0); holder.scale.setScalar(placement.scale);
     // Standing idle from the game (breath, lowered arms); its own face logic is overridden below.
     character.animate('stand', false, dt, false);
@@ -119,6 +137,16 @@ export async function createStage(canvas, brand) {
   return {
     renderer, camera, character, placement, rig, resize, update, render, snapshot, headScreen, bodyScreen,
     setTarget(next) { target = next; },
+    setFraming(goal) { framingGoal = goal; },
+    // AR needs the real camera's field of view, or the character slides faster than the room.
+    setFov(fov) { if (Math.abs(camera.fov - fov) < .01) return; camera.fov = fov; camera.updateProjectionMatrix(); placeCamera(); },
+    get framing() { return framing; },
+    get bounds() { return { bottom, tall }; },
+    // AR: turn the virtual camera with the phone (null = straight ahead). Lightly smoothed.
+    setView(delta) {
+      viewGoal.copy(baseView); if (delta) viewGoal.multiply(delta);
+      if (!frozen) camera.quaternion.slerp(viewGoal, delta ? .35 : .15);
+    },
     setExpression(id) { expression = id; },
     get expression() { return expression; },
     freeze(on) { frozen = on; },

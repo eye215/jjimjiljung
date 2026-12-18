@@ -10,7 +10,7 @@ const cameraFile = process.argv.includes('--camera') ? process.argv[process.argv
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(cameraFile ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-video-capture=' + cameraFile] : [])] });
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: cameraFile ? ['camera'] : [] });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: cameraFile ? ['camera', 'accelerometer', 'gyroscope', 'magnetometer'] : [] });
     const outside = []; await context.route('**/*', r => { const u = r.request().url(); if (u.startsWith(base) || u.startsWith('blob:') || u.startsWith('data:')) return r.continue(); outside.push(u); r.abort(); });
     const page = await context.newPage(), errors = []; page.setDefaultTimeout(120000); page.on('pageerror', e => errors.push(e.message));
     await page.goto(base + '/photobooth/');
@@ -24,6 +24,15 @@ const cameraFile = process.argv.includes('--camera') ? process.argv[process.argv
       const last = await page.evaluate(() => window.__booth.last);
       assert(last && (last.head || last.arms.some(Boolean)), 'tracking produced a pose');
     }
+    if (cameraFile) {
+      // "As the character" opens as an AR camera: camera background, rear camera, manual poses.
+      await page.click('#exit'); await page.click('[data-mode="as"]');
+      await page.waitForFunction(() => window.__booth.state.stream && document.querySelector('#loading').hidden);
+      const ar = await page.evaluate(() => ({ bg: window.__booth.state.bg, video: !document.querySelector('#video').hidden, flip: !document.querySelector('#flip').hidden, pip: !document.querySelector('#pip').hidden }));
+      assert.deepEqual(ar, { bg: 'camera', video: true, flip: true, pip: false }, 'AR camera background in "as" mode');
+      await page.click('#flip'); await page.waitForFunction(() => document.querySelector('#loading').hidden && window.__booth.state.stream);
+      assert.equal(await page.evaluate(() => window.__booth.state.tracking), true, 'front camera turns tracking on');
+    } else assert.equal(await page.evaluate(() => window.__booth.state.bg !== 'camera'), true, 'no camera → drawn background');
     const rig = await page.evaluate(() => ({ cut: window.__booth.stage.rig.cut, softened: window.__booth.stage.rig.softened }));
     assert(rig.cut > 0, 'hand/body bridge triangles removed');
     for (const pose of ['cheer', 'heart', 'wave']) { await page.evaluate(p => { window.__booth.state.pose = p; }, pose); await page.waitForTimeout(500); }

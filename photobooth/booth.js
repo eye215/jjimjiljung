@@ -1,10 +1,11 @@
 // Photo booth app: screens, camera / AI lifecycle, render loop, capture.
-import { createStage, setExpressionTable } from './stage.js?v=pb-1';
-import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-1';
-import { createRetargeter, limitArm } from './retarget.js?v=pb-1';
-import { createEffects, createSounds } from './effects.js?v=pb-1';
+import { createStage, setExpressionTable } from './stage.js?v=pb-2';
+import { createTracker, openCamera, closeCamera } from './tracker.js?v=pb-2';
+import { createRetargeter, limitArm } from './retarget.js?v=pb-2';
+import { createEffects, createSounds } from './effects.js?v=pb-2';
+import { createGyro } from './gyro.js?v=pb-2';
 
-const BRANDS = { jjimjiljung: () => import('./brands/jjimjiljung.js?v=pb-1') };
+const BRANDS = { jjimjiljung: () => import('./brands/jjimjiljung.js?v=pb-2') };
 const params = new URLSearchParams(location.search);
 const brand = (await (BRANDS[params.get('brand')] || BRANDS.jjimjiljung)()).default;
 const $ = s => document.querySelector(s);
@@ -16,20 +17,21 @@ setExpressionTable(brand.expressions);
 
 const state = {
   mode: 'with', bg: brand.backgrounds[0].id, frame: brand.frames[1]?.id || brand.frames[0].id, expression: 'auto', pose: 'idle',
-  tracking: false, mirror: true, tab: 'bg', busy: false, frozen: false,
+  tracking: false, mirror: true, facing: 'user', autoFrame: true, tab: 'bg', busy: false, frozen: false,
   stream: null, tracker: null, cameraError: null
 };
 let stage = null, retarget = createRetargeter(brand), lastSolve = null, solvedAt = 0;
-const fx = createEffects(brand), sounds = createSounds();
+const AR_FOV = +(params.get('fov') || 65);
+const fx = createEffects(brand), sounds = createSounds(), gyro = createGyro();
 const perf = { fps: 0, frameMs: 0, frames: 0 };
-window.__booth = { state, perf, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; } };
+window.__booth = { state, perf, gyro, get tracker() { return state.tracker; }, get stage() { return stage; }, fx, get last() { return lastSolve; } };
 
 // ---------- Screens ----------
 function show(screen) { app.dataset.screen = screen; if (screen === 'booth') requestAnimationFrame(resize); }
 function toast(text, ms = 2600) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), ms); }
 function loading(text) { loadingEl.hidden = !text; if (text) $('#loading-text').textContent = text; }
 
-for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); enterBooth(card.dataset.mode); });
+for (const card of document.querySelectorAll('[data-mode]')) card.addEventListener('click', () => { sounds.unlock(); if (card.dataset.mode === 'as') gyro.request(); enterBooth(card.dataset.mode); });
 $('#exit').addEventListener('click', () => { leaveBooth(); show('home'); });
 $('#retake').addEventListener('click', () => { state.frozen = false; stage?.freeze(false); fx.clear(); show('booth'); resumeTracking(); });
 
@@ -40,24 +42,53 @@ async function enterBooth(mode) {
   try { if (!stage) stage = await createStage(threeCanvas, brand); }
   catch (error) { console.error(error); loading('3D 화면을 열 수 없어요. 최신 Safari 또는 Chrome에서 열어 주세요.'); return; }
   Object.assign(stage.placement, mode === 'with' ? { x: .42, y: 0, scale: .62 } : { x: 0, y: 0, scale: 1 });
+  // "As the character" opens like an AR camera (Pokémon GO style): the rear camera is the
+  // background and the character stands in the real place. Mode A keeps the selfie camera.
+  state.facing = mode === 'as' ? 'environment' : 'user';
+  if (mode === 'as') state.bg = 'camera';
   resize(); renderPanel(); applyLayers(); startLoop();
   loading('카메라 켜는 중');
   try {
-    state.stream = await openCamera(video); pip.srcObject = state.stream; pip.play().catch(() => {}); state.cameraError = null;
+    await startCamera(); state.cameraError = null;
   } catch (error) {
     state.cameraError = error; console.warn('camera unavailable', error);
+    if (state.bg === 'camera') { state.bg = brand.backgrounds[0].id; drawBackground(0); }
     loading(''); setTracking(false); applyLayers();
     toast(error?.name === 'NotAllowedError' ? '카메라 권한이 없어 직접 고르기 모드로 바꿨어요. 표정·포즈를 직접 골라 주세요.' : '카메라를 쓸 수 없어 직접 고르기 모드로 바꿨어요.', 4200);
     return;
   }
-  applyLayers();
-  await setTracking(true);
+  loading(''); applyLayers();
+  // The rear camera sees the place, not the user: start with chosen poses/expressions.
+  if (state.facing === 'user') await setTracking(true);
+  else { setTracking(false); toast('뒤 카메라예요. 포즈·표정을 골라 주세요. 🔄로 앞 카메라로 바꾸면 내 몸짓을 따라 해요.', 4200); }
 }
+async function startCamera() {
+  state.stream = await openCamera(video, state.facing);
+  const actual = state.stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+  if (actual === 'user' || actual === 'environment') state.facing = actual;
+  pip.srcObject = state.stream; pip.play().catch(() => {});
+  video.dataset.mirror = String(effectiveMirror());
+}
+// The preview and the photo are mirrored only for the selfie camera.
+function effectiveMirror() { return state.mirror && state.facing === 'user'; }
+$('#flip').addEventListener('click', async () => {
+  if (state.busy) return; sounds.unlock();
+  const next = state.facing === 'user' ? 'environment' : 'user';
+  if (next === 'environment') gyro.request();
+  state.tracker?.stop(); closeCamera(video, state.stream); state.stream = null;
+  state.facing = next; loading('카메라 바꾸는 중');
+  try { await startCamera(); }
+  catch { state.facing = next === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch { /* keep manual */ } toast('다른 카메라를 열 수 없어요.'); }
+  loading(''); applyLayers();
+  if (state.facing === 'user') { if (!state.tracking) await setTracking(true); else resumeTracking(); }
+  else { setTracking(false); toast('뒤 카메라: 포즈·표정을 직접 골라 주세요. (AI 따라하기를 켜면 화면 속 사람을 따라 해요)', 3600); }
+});
 
 function leaveBooth() {
   // Release the camera and every AI resource (WASM, GPU, models) when leaving.
   state.tracker?.close(); state.tracker = null;
   closeCamera(video, state.stream); pip.srcObject = null; state.stream = null;
+  gyro.stop();
   state.tracking = false; lastSolve = null; stage?.setTarget({ head: null, spine: null, arms: [null, null] });
   updateToggle(); fx.clear(); stopLoop();
 }
@@ -77,16 +108,32 @@ async function setTracking(on) {
 function resumeTracking() { if (state.tracking && state.tracker && state.stream) state.tracker.start(video, onRecognition); }
 function updateToggle() { $('#track-toggle').setAttribute('aria-pressed', String(state.tracking)); }
 $('#track-toggle').addEventListener('click', () => { sounds.unlock(); setTracking(!state.tracking); });
-$('#mirror').addEventListener('click', e => { state.mirror = !state.mirror; e.currentTarget.setAttribute('aria-pressed', String(state.mirror)); video.dataset.mirror = String(state.mirror); toast(state.mirror ? '거울처럼 따라 해요' : '좌우 그대로 따라 해요'); });
+$('#mirror').addEventListener('click', e => { state.mirror = !state.mirror; e.currentTarget.setAttribute('aria-pressed', String(state.mirror)); video.dataset.mirror = String(effectiveMirror()); toast(state.mirror ? '거울처럼 따라 해요' : '좌우 그대로 따라 해요'); });
 $('#hud-toggle').addEventListener('click', () => { hud.hidden = !hud.hidden; });
 if (params.has('debug')) hud.hidden = false;
 
 // ---------- Recognition → pose ----------
 let gestureNow = null, gestureSince = 0, lastEffectAt = 0, lastExpr = 'normal';
+// Auto framing: the character is shot like the user is (whole body, waist up, or face only),
+// read from which landmarks are inside the camera picture. Changes must hold for ~0.6 s.
+let frameGoal = 0, framePending = 0, frameSince = 0;
+function shotOf(latest) {
+  const inView = (i, p = latest.pose?.image[i]) => p && p.v > .5 && p.y > 0 && p.y < .98 && p.x > 0 && p.x < 1;
+  if (latest.pose) {
+    if (inView(27) || inView(28)) return 0;           // ankles: whole body
+    if (inView(25) || inView(26)) return .35;         // knees
+    if (inView(23) || inView(24)) return .75;         // hips: from the thighs up
+    if (inView(11) || inView(12)) return 1;           // shoulders: waist up
+  }
+  return latest.face ? 1.6 : null;                    // face only
+}
 function onRecognition(latest) {
   if (state.frozen) return;
   const now = performance.now() / 1000;
-  lastSolve = retarget.solve(latest, { mirror: state.mirror, now }); solvedAt = now;
+  lastSolve = retarget.solve(latest, { mirror: effectiveMirror(), now }); solvedAt = now;
+  const shot = shotOf(latest);
+  if (shot !== null && shot !== framePending) { framePending = shot; frameSince = now; }
+  if (shot !== null && now - frameSince > .6) frameGoal = framePending;
   const g = lastSolve.gesture;
   if (g !== gestureNow) { gestureNow = g; gestureSince = now; }
   else if (g && now - gestureSince > .3 && now - lastEffectAt > 1.4) {
@@ -140,11 +187,16 @@ function frame(t) {
   const dt = Math.min(.1, (t - last) / 1000); last = t;
   const start = performance.now();
   if (!state.frozen) { stage.setTarget(currentTarget()); stage.setExpression(currentExpression()); }
+  // Typical phone main camera in portrait (3:4): about 65° top to bottom.
+  stage.setFov(arAnchored() ? AR_FOV : 30);
+  stage.setView(arAnchored() ? gyro.delta() : null);
+  const fresh = state.tracking && lastSolve && performance.now() / 1000 - solvedAt < 1.5;
+  stage.setFraming(state.mode === 'as' && state.facing === 'user' && state.autoFrame && fresh ? frameGoal : 0);
   stage.update(dt); stage.render();
   fx.update(state.frozen ? 0 : dt);
   const c = fxCanvas.getContext('2d'); c.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
   fx.draw(c, fxCanvas.width, fxCanvas.height); c.drawImage(frameLayer, 0, 0);
-  const bgDef = brand.backgrounds.find(b => b.id === state.bg);
+  const bgDef = state.bg === 'camera' ? null : brand.backgrounds.find(b => b.id === state.bg);
   if (bgDef?.animated && !bgCanvas.hidden && (bgTimer += dt) > 1 / 15) { bgTimer = 0; drawBackground(t / 1000); }
   perf.frameMs = perf.frameMs * .9 + (performance.now() - start) * .1;
   fpsAcc += dt; fpsFrames++;
@@ -168,16 +220,21 @@ function resize() {
   drawBackground(0); drawFrame();
 }
 addEventListener('resize', resize);
-function drawBackground(t) { const b = brand.backgrounds.find(x => x.id === state.bg) || brand.backgrounds[0]; b.draw(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height, t); }
+function drawBackground(t) { if (state.bg === 'camera') return; const b = brand.backgrounds.find(x => x.id === state.bg) || brand.backgrounds[0]; b.draw(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height, t); }
 function drawFrame() { const c = frameLayer.getContext('2d'); c.clearRect(0, 0, frameLayer.width, frameLayer.height); (brand.frames.find(f => f.id === state.frame) || brand.frames[0]).draw(c, frameLayer.width, frameLayer.height); }
-function useCameraBackground() { return state.mode === 'with' && !!state.stream; }
+// The character keeps its place in the room only over the rear camera's view.
+function arAnchored() { return state.facing === 'environment' && useCameraBackground(); }
+function useCameraBackground() { return (state.mode === 'with' || state.bg === 'camera') && !!state.stream; }
 function applyLayers() {
   const cam = useCameraBackground();
   video.hidden = !cam; bgCanvas.hidden = cam;
   // "As the character": the user sees themselves in a small window that never goes in the photo.
-  pip.hidden = !(state.mode === 'as' && state.stream);
-  $('[data-tab="bg"]').hidden = cam;
-  if (cam && state.tab === 'bg') state.tab = 'frame';
+  // A drawn background in "as the character": the user still sees themselves in a small window.
+  pip.hidden = !(state.mode === 'as' && !cam && state.stream && state.facing === 'user');
+  $('[data-tab="bg"]').hidden = state.mode === 'with';
+  if (state.mode === 'with' && state.tab === 'bg') state.tab = 'frame';
+  $('#flip').hidden = !state.stream;
+  stageEl.classList.toggle('ar', cam);
   renderPanel();
 }
 
@@ -194,7 +251,11 @@ const POSE_ICON = { idle: '🧍', wave: '👋', cheer: '🙌', heart: '🫶', ch
 function renderPanel() {
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   const panel = $('#panel'); panel.replaceChildren();
-  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, state.bg === b.id, () => { state.bg = b.id; drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
+  if (state.tab === 'bg' && state.mode === 'as') panel.append(option('카메라', state.bg === 'camera', () => {
+    if (!state.stream) { toast('카메라가 꺼져 있어요. 카메라 권한을 허용하고 다시 들어와 주세요.'); return; }
+    state.bg = 'camera'; applyLayers();
+  }, '📷'));
+  if (state.tab === 'bg') for (const b of brand.backgrounds) panel.append(option(b.name, state.bg === b.id, () => { state.bg = b.id; applyLayers(); drawBackground(0); }, thumb((c, w, h) => b.draw(c, w, h, 0))));
   if (state.tab === 'frame') for (const f of brand.frames) panel.append(option(f.name, state.frame === f.id, () => { state.frame = f.id; drawFrame(); }, thumb((c, w, h) => { c.fillStyle = '#e9d6c8'; c.fillRect(0, 0, w, h); f.draw(c, w, h); })));
   if (state.tab === 'face') {
     if (state.tracking) panel.append(option('AI 자동', state.expression === 'auto', () => { state.expression = 'auto'; }, FACE_ICON.auto));
@@ -208,7 +269,9 @@ function renderPanel() {
     const box = document.createElement('div'); box.className = 'place';
     box.innerHTML = `<label for="size">크기</label><input id="size" type="range" min="0.35" max="1.3" step="0.01" value="${p.scale}">
       <label for="posx">좌우</label><input id="posx" type="range" min="-1" max="1" step="0.01" value="${p.x}">
-      <div class="row"><button data-x="-0.42">왼쪽</button><button data-x="0">가운데</button><button data-x="0.42">오른쪽</button></div>`;
+      <div class="row"><button data-x="-0.42">왼쪽</button><button data-x="0">가운데</button><button data-x="0.42">오른쪽</button></div>${state.mode === 'as' ? `<label class="check"><input type="checkbox" data-autoframe ${state.autoFrame ? 'checked' : ''}> 내 구도 따라가기 (상반신만 찍으면 캐릭터도 상반신)</label>` : ''}${arAnchored() ? '<div class="row"><button data-recenter>폰 방향 기준 다시 맞추기</button></div>' : ''}`;
+    box.querySelector('[data-autoframe]')?.addEventListener('change', e => { state.autoFrame = e.target.checked; });
+    box.querySelector('[data-recenter]')?.addEventListener('click', () => { gyro.recenter(); toast('지금 보는 방향 가운데에 캐릭터를 다시 세웠어요.'); });
     box.querySelector('#size').addEventListener('input', e => { stage.placement.scale = +e.target.value; });
     box.querySelector('#posx').addEventListener('input', e => { stage.placement.x = +e.target.value; });
     box.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => { stage.placement.x = +b.dataset.x; box.querySelector('#posx').value = b.dataset.x; }));
@@ -251,7 +314,7 @@ function compose() {
   if (useCameraBackground() && video.videoWidth) {
     // Same crop as the preview (object-fit: cover), mirrored like the preview.
     const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
-    c.save(); if (state.mirror) { c.translate(W, 0); c.scale(-1, 1); } c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
+    c.save(); if (effectiveMirror()) { c.translate(W, 0); c.scale(-1, 1); } c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
   } else (brand.backgrounds.find(b => b.id === state.bg) || brand.backgrounds[0]).draw(c, W, H, performance.now() / 1000);
   c.drawImage(stage.snapshot(W, H), 0, 0);
   fx.draw(c, W, H, { withFlash: false });
@@ -282,7 +345,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { state.tracker?.stop(); closeCamera(video, state.stream); pip.srcObject = null; state.stream = null; stopLoop(); }
   else if (app.dataset.screen === 'booth' && !state.cameraError) {
     startLoop();
-    try { state.stream = await openCamera(video); pip.srcObject = state.stream; pip.play().catch(() => {}); applyLayers(); resumeTracking(); } catch { setTracking(false); applyLayers(); }
+    try { await startCamera(); applyLayers(); resumeTracking(); } catch { if (state.bg === 'camera') state.bg = brand.backgrounds[0].id; setTracking(false); applyLayers(); drawBackground(0); }
   } else startLoop();
 });
 addEventListener('pagehide', () => { leaveBooth(); sounds.close(); });

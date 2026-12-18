@@ -45,6 +45,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .toggle .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9b3a6; }
 .toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .toggle[aria-pressed="true"] .dot { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.flip { position: absolute; right: 10px; bottom: 10px; z-index: 4; }
 .status { position: absolute; left: 10px; bottom: 10px; z-index: 4; display: flex; gap: 4px; }
 .status span { padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(58,38,32,.55); color: #fff; }
 .status span.on { background: rgba(233,135,108,.92); }
@@ -69,6 +70,7 @@ h1 { margin: 4px 0 6px; font-size: 30px; line-height: 1.2; }
 .opt canvas, .opt .emoji { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; font-size: 26px; background: var(--chip); }
 .place { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; width: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
 .place input[type=range] { width: 100%; accent-color: var(--accent); }
+.place .check { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; color: var(--ink); }
 .place .row { display: flex; gap: 6px; grid-column: 1 / -1; }
 .place .row button { flex: 1; height: 36px; border-radius: 10px; background: #fff; font-weight: 700; color: var(--ink); }
 .shoot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: auto; }

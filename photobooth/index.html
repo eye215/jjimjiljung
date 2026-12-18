@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#fff4ea">
   <title>AI 포토부스</title>
-  <link rel="stylesheet" href="booth.css?v=pb-1">
+  <link rel="stylesheet" href="booth.css?v=pb-2">
 </head>
 <body>
   <main id="app" data-screen="home">
@@ -41,6 +41,7 @@
           <span class="mode-chip" id="mode-chip">캐릭터랑 같이 찍기</span>
           <button class="toggle" id="track-toggle" type="button" aria-pressed="false"><span class="dot"></span>AI 따라하기</button>
         </div>
+        <button class="icon-btn flip" id="flip" type="button" aria-label="앞뒤 카메라 바꾸기" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
         <div class="status" id="status" aria-live="polite"></div>
         <div class="gesture" id="gesture" aria-live="polite"></div>
         <div class="countdown" id="countdown" aria-live="assertive"></div>
@@ -75,6 +76,6 @@
     </section>
     <div class="toast" id="toast" role="status"></div>
   </main>
-  <script type="module" src="booth.js?v=pb-1"></script>
+  <script type="module" src="booth.js?v=pb-2"></script>
 </body>
 </html>
