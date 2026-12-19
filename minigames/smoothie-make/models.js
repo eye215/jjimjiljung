@@ -151,6 +151,35 @@ export function bowl(color = COLORS.cream, rimColor = COLORS.pink) {
   return g;
 }
 
+// Smoothie experience: the fruit harvested in the greenhouse, brought over in its wicker basket.
+// userData.fruits are the pieces on top; the game hides them one by one as they go into the jar.
+export function harvestBasket(id, ingredient) {
+  const g = new THREE.Group(); g.name = 'source-' + id;
+  const wicker = '#E9C99B', wickerDeep = '#D9B07C';
+  g.add(mesh(cached('hb-body', () => lathe([[0, 0], [0.3, 0], [0.36, 0.03], [0.44, 0.2], [0.48, 0.32], [0.46, 0.34], [0.42, 0.33], [0.39, 0.22], [0.31, 0.07], [0, 0.06]], 36)), clay(wicker, { side: THREE.DoubleSide })));
+  [0.1, 0.19, 0.27].forEach((y, i) => { const r = 0.38 + y * 0.32; const b = mesh(cached('hb-band' + i, () => new THREE.TorusGeometry(r, 0.016, 6, 36)), clay(wickerDeep)); b.rotation.x = Math.PI / 2; b.position.y = y; g.add(b); });
+  const rim = mesh(cached('hb-rim', () => new THREE.TorusGeometry(0.47, 0.034, 8, 36)), clay(wickerDeep)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.33; g.add(rim);
+  const handle = mesh(cached('hb-handle', () => new THREE.TorusGeometry(0.4, 0.028, 8, 28, Math.PI)), clay(wickerDeep)); handle.position.y = 0.33; handle.rotation.y = 0.9; g.add(handle);
+  const bow = new THREE.Group(); [-1, 1].forEach(sx => { const l = mesh(cached('hb-bow', () => new THREE.SphereGeometry(0.07, 12, 8)), clay(COLORS.pinkDeep)); l.scale.set(1.1, 0.7, 0.45); l.position.set(sx * 0.07, 0, 0); bow.add(l); });
+  bow.add(mesh(cached('hb-knot', () => new THREE.SphereGeometry(0.035, 10, 8)), clay(COLORS.pink)));
+  bow.position.set(Math.sin(0.9 + Math.PI / 2) * 0.47, 0.34, Math.cos(0.9 + Math.PI / 2) * 0.47); bow.lookAt(0, 0.34, 0); g.add(bow);
+  const fruits = [], rnd = (i, s) => Math.sin(i * 12.9898 + s * 78.233) * 0.5 + 0.5;
+  const spots = ingredient.model === 'banana'
+    ? [[-0.12, 0.3, 0.05, 1.2], [0.1, 0.3, -0.06, 1.2], [0, 0.4, 0.02, 1.25], [-0.05, 0.47, -0.04, 1.2]]
+    : ingredient.model === 'blueberry'
+      ? Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, r = 0.06 + (i % 4) * 0.08; return [Math.cos(a) * r, 0.3 + (i > 12 ? 0.08 : 0) + rnd(i, 3) * 0.03, Math.sin(a) * r, 1]; })
+      : [[-0.2, 0.3, 0.08], [0.18, 0.3, 0.1], [0.02, 0.3, -0.2], [0.2, 0.3, -0.12], [-0.17, 0.3, -0.14], [0, 0.31, 0.2], [-0.07, 0.44, 0.02], [0.1, 0.44, -0.03], [0.02, 0.55, 0.0]].map(a => [...a, 1]);
+  spots.forEach(([x, y, z, sc], i) => {
+    const f = ingredient.model === 'banana' ? banana() : ingredient.model === 'blueberry' ? blueberry() : strawberry();
+    f.position.set(x, y, z); f.scale.setScalar(sc); f.rotation.set(0.3 * rnd(i, 1), i * 1.7, (ingredient.model === 'banana' ? 0.15 : 0.5) * (rnd(i, 2) - 0.5));
+    g.add(f); fruits.push(f);
+  });
+  g.userData.fruits = fruits;
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 12), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = 0.45; hit.userData.ingredient = id; hit.name = 'hit'; g.add(hit);
+  return g;
+}
+
 // Ingredient display on the tray; `hit` is an invisible, generous touch target.
 export function ingredientSource(id, ingredient) {
   const g = new THREE.Group(); g.name = 'source-' + id;

@@ -111,3 +111,9 @@ details pre { max-height: 140px; overflow: auto; background: #fff; border-radius
   .result { left: auto; right: 24px; transform: none; bottom: 24px; width: 360px; }
 }
 @media (prefers-reduced-motion: reduce) { #next { animation: none; } }
+
+/* Smoothie experience: harvested-fruit count above the basket */
+.harvest-tag { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; white-space: nowrap; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .92); border: 1px solid var(--edge); box-shadow: var(--shadow); font-size: 12.5px; font-weight: 700; color: var(--cocoa); }
+.harvest-tag b { color: var(--pink-deep); font-weight: 800; font-size: 14px; }
+.harvest-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: rgba(255, 255, 255, .92); transform: rotate(45deg); border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+.harvest-tag[hidden] { display: none; }

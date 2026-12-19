@@ -2,7 +2,8 @@
 // 과일 고르기 → 과일 수확 → 스무디 제조 → 스무디 꾸미기 → 캐릭터가 들고 있기.
 // Each game page loads this file with data-game="…". It does nothing unless the page was opened
 // with ?flow=smoothie, so every game still runs and replays on its own exactly as before.
-// What carries over: the chosen fruit (?fruits= / ?recipe=), the made smoothie (?blend=) and the
+// What carries over: the chosen fruit (?fruits= / ?recipe=), how many were harvested (?have=),
+// the made smoothie (?blend=) and the
 // decorated design (localStorage, read by the character page).
 (function () {
   var FLOW = 'smoothie';
@@ -45,7 +46,11 @@
     // A pass through the harvest starts a new experience: forget the last decoration.
     store.remove(KEYS.decoWork); store.remove(KEYS.design);
     $('#intro-title').textContent = FRUIT_NAMES[fruit] + ' 수확';
-    var next = button('flow-next', 'mg-btn', '다음', function () { go('smoothie-make', { recipe: fruit }); });
+    var next = button('flow-next', 'mg-btn', '다음', function () {
+      // The harvested fruit goes along: the smoothie is made from this basket.
+      var have = window.__harvest ? window.__harvest.score : 0;
+      go('smoothie-make', { recipe: fruit, have: have });
+    });
     next.style.marginTop = '10px';
     $('#again').after(next);
   }

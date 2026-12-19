@@ -2,12 +2,16 @@
 // Standalone page; the finished drink is handed on as plain data (see emitResult).
 import * as THREE from 'three';
 import * as R from './recipes.js';
-import * as M from './models.js';
+import * as M from './models.js?v=sm-2';
 import * as A from './audio.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app'), canvas = $('#view');
 const params = new URLSearchParams(location.search);
+// Smoothie experience (?flow=smoothie&recipe=…&have=N): only what this recipe needs is on the table,
+// and its fruit is the basket harvested in the greenhouse (N pieces).
+const FLOW_FRUIT = params.get('flow') === 'smoothie' && ['strawberry', 'banana', 'blueberry'].includes(params.get('recipe')) ? params.get('recipe') : null;
+const HARVESTED = FLOW_FRUIT ? Math.max(0, Math.min(99, parseInt(params.get('have'), 10) || 0)) : 0;
 
 // ------------------------------------------------------------------ renderer
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -71,8 +75,9 @@ function buildSet() {
   const lid = M.lid(); lid.position.copy(LID_HOME); lid.rotation.set(0, 0.4, 0); scene.add(lid);
   const stream = M.stream(); scene.add(stream.mesh);
   const particles = new THREE.Group(); scene.add(particles);
-  const slots = slotPositions(Object.keys(R.INGREDIENTS)), sources = {};
-  for (const [id, ing] of Object.entries(R.INGREDIENTS)) { const s = M.ingredientSource(id, ing); s.position.copy(slots[id]); s.rotation.y = 0.25; s.scale.setScalar(SOURCE_SCALE); scene.add(s); sources[id] = s; }
+  const ids = FLOW_FRUIT ? Object.keys(R.RECIPES[FLOW_FRUIT].needs) : Object.keys(R.INGREDIENTS);
+  const slots = slotPositions(ids), sources = {};
+  for (const id of ids) { const ing = R.INGREDIENTS[id], s = id === FLOW_FRUIT ? M.harvestBasket(id, ing) : M.ingredientSource(id, ing); s.position.copy(slots[id]); s.rotation.y = 0.25; s.scale.setScalar(SOURCE_SCALE); scene.add(s); sources[id] = s; }
   set = { blender, cup, lid, stream, sources, particles, pivot: null };
   Object.assign(S, {
     recipeId: null, recipe: null, drops: {}, contents: {}, pieces: [], milkVol: 0, busy: 0, lidClosed: false,
@@ -708,9 +713,28 @@ function frame() {
   if (S.step === 'finish') updateShowcase(dt, time);
   updateParticles(dt);
   updateCamera(dt);
+  if (FLOW_FRUIT) updateHarvestBasket();
   renderer.render(scene, camera);
   frames++;
   requestAnimationFrame(frame);
+}
+
+// Smoothie experience: the basket empties as its fruit goes in, and a tag shows how many are left.
+const harvestTag = FLOW_FRUIT && HARVESTED ? Object.assign(document.createElement('div'), { className: 'harvest-tag', hidden: true }) : null;
+if (harvestTag) app.appendChild(harvestTag);
+function updateHarvestBasket() {
+  const src = set.sources[FLOW_FRUIT], fruits = src?.userData.fruits; if (!fruits) return;
+  const ing = R.INGREDIENTS[FLOW_FRUIT], used = S.contents[FLOW_FRUIT] || 0;
+  const total = Math.max(HARVESTED, R.RECIPES[FLOW_FRUIT].needs[FLOW_FRUIT] * ing.perDrop), left = Math.max(0, total - used);
+  const shown = Math.ceil(fruits.length * left / total);
+  fruits.forEach((f, i) => { f.visible = i < shown; });
+  if (!harvestTag) return;
+  const show = S.step === 'add' || S.step === 'select';
+  harvestTag.hidden = !show; if (!show) return;
+  const p = screenPos(src.localToWorld(v3().set(0, 1.05, 0)));
+  harvestTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+  const text = `수확한 ${ing.name} <b>${Math.max(0, HARVESTED - used)}</b>${ing.unit === '줌' ? '알' : ing.unit}`;
+  if (harvestTag.innerHTML !== text) harvestTag.innerHTML = text;
 }
 
 // ------------------------------------------------------------------ boot
